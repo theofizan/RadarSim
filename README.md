@@ -81,13 +81,14 @@ setup.m, runTests.m
 +util/               coordinates, dB, windows, constants
 examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
-docs/                architecture.md, hardware.md, references.md, img/
+docs/                architecture.md, hardware.md, parameters.md, references.md, img/
+tools/               make_param_docs.m (regenerates docs/parameters.md)
 legacy/              the original single-file simulator
 ```
 
 ## Configuration
 
-Every parameter lives in [`+config/defaults.m`](+config/defaults.m) with a comment giving its unit and meaning. They are grouped into sections:
+Every parameter lives in [`+config/defaults.m`](+config/defaults.m) with a comment giving its unit and meaning. [docs/parameters.md](docs/parameters.md) lists all of them with their defaults and is generated from that file. They are grouped into sections:
 
 | Section | What it controls |
 |---|---|

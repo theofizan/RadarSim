@@ -124,5 +124,5 @@ p.sim.verbose = true;             % print the setup and results
 p.sim.clutter_diag = false;       % clutter-only dwells: CNR and amplitude statistics vs the model
 p.sim.diag_az = -35;              % beam for the diagnostic range-Doppler map (deg)
 p.sim.pfa_test_dwells = 0;        % > 0: no-target dwells to measure each CFAR type's Pfa
-p.sim.pfa_test_cfar = {'CA', 'GOCA', 'SOCA', 'OS'};
+p.sim.pfa_test_cfar = {'CA', 'GOCA', 'SOCA', 'OS'}; % CFAR types the Pfa test compares
 end
