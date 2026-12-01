@@ -26,4 +26,4 @@ This is the first public version. The single-file `radar_sim.m` (kept in `legacy
 **Validation**
 - Reproduces the original simulator's jamming and sea-state sweeps.
 - Pd matches CA-CFAR theory, and clutter power, echo SNR and J/N match their models.
-- 60 tests (`runTests`), also run in GitHub Actions.
+- 62 tests (`runTests`), including Code Analyzer cleanliness, also run in GitHub Actions.

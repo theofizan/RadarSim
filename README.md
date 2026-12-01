@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 60 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 62 unit, integration, end-to-end and code-quality tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -83,7 +83,7 @@ setup.m, runTests.m
 +util/               coordinates, dB, windows, constants
 examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
-docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, img/
+docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, roadmap.md, img/
 tools/               make_param_docs.m (docs/parameters.md), build_mex.m (C / MEX of the processor core)
 legacy/              the original single-file simulator
 ```
@@ -266,6 +266,10 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
 
 - **Against theory.** The tests check the following: the measured CFAR Pfa matches the design on independent cells; echo SNR and jammer J/N match the link budget; simulated clutter power after pulse compression matches the analytic CNR (one and eight range folds); Barker and tapered-LFM sidelobes come out at their textbook levels; and the Kalman gate statistic follows a chi-square distribution with 2 degrees of freedom.
 - **Radar side never sees truth.** `examples/record_and_replay.m` and `test_frontend` record the IQ from a run and replay it into a new radar with a different global random seed. The resulting tracks are identical.
+
+## Roadmap
+
+[docs/roadmap.md](docs/roadmap.md) lists the next steps toward a working radar (hardware front end, calibration, real-time processing) and toward more radar capability (PRF diversity, elevation, better association, clutter maps).
 
 ## Limitations
 
