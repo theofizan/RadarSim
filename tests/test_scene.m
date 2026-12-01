@@ -120,6 +120,46 @@ function testSecondTimeAroundEcho(tc)
     tc.verifyEqual((i - 1) * wf.dR, R - wf.R_max, 'AbsTol', 2*wf.dR);
 end
 
+function testIqImbalanceImage(tc)
+    % a tone through I/Q imbalance gets a mirror image at the exact predicted level
+    p = config.set(tc.TestData.p, 'radar.iq_gain_imbalance_dB', 1, 'radar.iq_phase_imbalance_deg', 3);
+    hw = config.derive(p);
+    n = 0:1023;
+    x = exp(1j*2*pi*100*n/1024);
+    X = fft(scene.receiverImpairments(x, hw));
+    measured = abs(X(1024-100+1))^2 / abs(X(101))^2;
+    g = hw.iq_gain; ph = hw.iq_phase;
+    predicted = abs(1 - g*exp(-1j*ph))^2 / abs(1 + g*exp(1j*ph))^2;
+    tc.verifyEqual(util.db(measured), util.db(predicted), 'AbsTol', 0.01);
+end
+
+function testAdcQuantizesAndClips(tc)
+    p = config.set(tc.TestData.p, 'radar.adc_bits', 8, 'radar.adc_headroom_dB', 20);
+    hw = config.derive(p);
+    x = complex(linspace(-20, 20, 1001), 0.3);
+    y = scene.receiverImpairments(x, hw);
+    step = 2*hw.adc_fs / 2^8;
+    tc.verifyLessThanOrEqual(max(abs(real(y))), hw.adc_fs);
+    frac = mod(real(y)/step, 1);
+    tc.verifyLessThan(max(min(frac, 1 - frac)), 1e-9); % every sample on a quantization level
+    tc.verifyEqual(numel(unique(real(y))), 2^8); % every code used once the ramp clips both ends
+end
+
+function testMonopulsePhaseErrorScalesAngle(tc)
+    % a 30 deg sum/difference phase error scales the measured offset by cos(30 deg)
+    rng(5);
+    p = config.set(tc.TestData.p, 'radar.mono_phase_error_deg', 30);
+    hw = config.derive(p);
+    wf = tc.TestData.wf;
+    scn = scenarios.normalize(struct('targets', scene.target('range', 10e3, 'az', 1, 'rcs', 100)));
+    world = scene.Scene(p, scn, hw);
+    proc = sigproc.SignalProcessor(p, hw);
+    proc.calibrate(world.noiseOnly(dwell(0, wf), wf), wf);
+    out = proc.process(world.transmitReceive(dwell(0, wf), wf), wf);
+    [~, i] = max([out.dets.snr]);
+    tc.verifyEqual(out.dets(i).az, cosd(30), 'AbsTol', 0.02);
+end
+
 function d = dwell(az, wf)
     d = struct('id', 1, 'type', 'search', 'az', az, 't0', 0, 'mode', wf.name, 'freq_offset', 0, ...
         'track_id', NaN, 'duration', wf.duration);

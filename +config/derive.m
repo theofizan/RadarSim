@@ -31,4 +31,12 @@ function hw = derive(p)
     hw.pol = r.pol;
     hw.aux_channel = r.aux_channel;
     hw.aux_gain = util.undb(r.aux_gain_dB);
+    % receiver impairments (scene.receiverImpairments)
+    hw.adc_bits = r.adc_bits;
+    hw.adc_fs = sqrt(0.5) * 10^(r.adc_headroom_dB/20);  % full scale, per I or Q component
+    hw.iq_gain = 10^(r.iq_gain_imbalance_dB/20);
+    hw.iq_phase = r.iq_phase_imbalance_deg * pi/180;
+    hw.dc = sqrt(util.undb(r.dc_offset_dB)) * exp(1j*pi/4);
+    hw.mono_gain = 10^(r.mono_gain_error_dB/20);
+    hw.mono_phase = r.mono_phase_error_deg * pi/180;
 end

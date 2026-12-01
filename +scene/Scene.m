@@ -18,7 +18,8 @@ classdef Scene < handle
 %   What it models: targets with RCS fluctuation (Swerling 0-4) and optional four-ray sea
 %   multipath, Gaussian mainlobe + flat sidelobe antenna with amplitude monopulse, K
 %   distributed sea clutter with range folding, spot noise jammers (self screening or stand
-%   off), receiver blanking during transmit. Targets beyond the unambiguous range fold in
+%   off), optional receiver impairments (ADC, I/Q imbalance, DC, monopulse mismatch; see
+%   scene.receiverImpairments), receiver blanking during transmit. Targets beyond the unambiguous range fold in
 %   (second-time-around echoes): the echo received in PRI m was sent by pulse m - k, k = the
 %   number of whole PRIs in the round trip, so it appears at range R - k R_max and is missing
 %   from the first k pulses of the dwell. Targets in the antenna sidelobes are not injected.
@@ -144,11 +145,14 @@ classdef Scene < handle
                 end
             end
 
-            % receiver is off while transmitting
+            % receiver imperfections and the ADC, then digital blanking while transmitting
+            S = scene.receiverImpairments(S, hw);
+            D = scene.receiverImpairments(D, hw, true);
             blank = t_fast < wf.tau;
             S(:, blank) = 0;
             D(:, blank) = 0;
             if hw.aux_channel
+                A = scene.receiverImpairments(A, hw);
                 A(:, blank) = 0;
             end
             cube = struct('sum', S, 'del', D, 'aux', A, 'dwell', dwell);
@@ -156,8 +160,8 @@ classdef Scene < handle
 
         function cube = noiseOnly(obj, dwell, wf)
             % receiver noise with the transmitter off and the input terminated
-            S = util.complexNoise(wf.M, wf.num_samples);
-            D = util.complexNoise(wf.M, wf.num_samples);
+            S = scene.receiverImpairments(util.complexNoise(wf.M, wf.num_samples), obj.hw);
+            D = scene.receiverImpairments(util.complexNoise(wf.M, wf.num_samples), obj.hw, true);
             blank = (0:wf.num_samples-1) / obj.hw.fs < wf.tau;
             S(:, blank) = 0;
             D(:, blank) = 0;

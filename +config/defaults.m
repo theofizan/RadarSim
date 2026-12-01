@@ -36,6 +36,16 @@ p.radar.km = 1.6;                 % monopulse slope (difference/sum per beamwidt
 p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceller
 p.radar.aux_gain_dB = -20;        % auxiliary gain relative to the mainlobe peak (one-way)
 
+% receiver impairments, all off by default (scene.receiverImpairments); the processor does
+% not correct them, so they show what an imperfect front end costs
+p.radar.adc_bits = [];            % ADC resolution per I and Q (bits), [] = ideal
+p.radar.adc_headroom_dB = 30;     % ADC full scale over the noise rms of one I/Q component (dB)
+p.radar.iq_gain_imbalance_dB = 0; % Q branch gain relative to I (dB)
+p.radar.iq_phase_imbalance_deg = 0; % quadrature phase error (deg)
+p.radar.dc_offset_dB = -Inf;      % DC offset power relative to the noise per sample (dB)
+p.radar.mono_gain_error_dB = 0;   % difference channel gain error relative to sum (dB)
+p.radar.mono_phase_error_deg = 0; % difference channel phase error relative to sum (deg)
+
 %% Waveform modes
 % A mode is everything that defines one dwell's transmission: pulse type, length, bandwidth,
 % PRF and number of pulses. Add modes with waveform.mode(...), then point a dwell type at one

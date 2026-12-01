@@ -5,5 +5,6 @@
 %   targetState  - Target position and velocity at given times
 %   antennaGain  - One-way antenna power pattern
 %   bandNoise    - Band-limited complex noise
+%   receiverImpairments - ADC quantization/clipping, I/Q imbalance, DC, monopulse mismatch
 %   sea.*        - Sea clutter: setup, sigma0, profile, clutter, folds, cnrCompressed,
 %                  profileTable, pathFactor, kPdf

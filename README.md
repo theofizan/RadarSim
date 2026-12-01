@@ -8,7 +8,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 
 ## Features
 
-- **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, and an optional auxiliary channel.
+- **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, an optional auxiliary channel, and optional receiver impairments (ADC quantization and clipping, I/Q imbalance, DC offset, monopulse channel mismatch).
 - **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. Frequency agility is also handled here.
 - **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceller and the jam strobe measurement also live here.
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for manoeuvring targets, with chi-square gating and nearest-neighbour association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 56 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 59 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -184,6 +184,7 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `examples/waveform_comparison.m` | pulse types: I/Q, phase, spectrogram, matched filter |
 | `examples/cfar_pfa_test.m` | measured Pfa of each CFAR type in noise and in clutter |
 | `examples/pd_vs_snr.m` | measured Pd vs SNR through the whole chain against CA-CFAR theory |
+| `examples/receiver_impairments.m` | cost of ADC bits/headroom, I/Q imbalance, DC offset and monopulse mismatch |
 | `examples/sea_state_sweep.m` | sea states 0–6: Pd, coverage, false alarms, clutter statistics |
 | `examples/jamming_sweep.m` | SSJ/SOJ vs J/N and the ECCM options |
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |

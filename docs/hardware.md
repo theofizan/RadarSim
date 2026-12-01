@@ -31,6 +31,19 @@ cube = fe.noiseOnly(dwell, wf)         % transmitter off: noise floor reference 
 4. **Auxiliary channel** (sidelobe canceller only). It must be phase-coherent with the main channels. The canceller estimates its own weight each dwell, so no gain matching is needed.
 5. **Transmit leakage.** The processor ignores samples during transmit (`wf.tau`) and the CFAR excludes the blind zone. Strong leakage that extends past the pulse needs extra blanking.
 
+## Simulating an imperfect receiver
+
+Before building, the scene can model the receiver's imperfections. They are all off by default and the signal processor does not correct any of them:
+
+| Parameter | Models |
+|---|---|
+| `radar.adc_bits`, `radar.adc_headroom_dB` | ADC quantization and clipping (full scale relative to the noise rms of one I/Q component) |
+| `radar.iq_gain_imbalance_dB`, `radar.iq_phase_imbalance_deg` | I/Q mismatch: a mirror-image response at about (ε² + φ²)/4 below the signal |
+| `radar.dc_offset_dB` | DC offset relative to the noise per sample |
+| `radar.mono_gain_error_dB`, `radar.mono_phase_error_deg` | Σ/Δ channel mismatch: scales the monopulse angle by about the gain error times cos(phase error) |
+
+`examples/receiver_impairments.m` runs the sea clutter scenario through each one and reports targets held, false alarms and track accuracy. That turns into a requirement: for example, how many ADC bits and how much headroom the near-range clutter needs.
+
 ## Timing budget
 
 A dwell lasts `pulses / PRF`, which is 6.4 ms for the default modes. In MATLAB on a laptop, the signal processor takes roughly 10–20 ms per dwell (OS-CFAR is the most expensive step; see `profile` on a short run). That is close to but not quite real time. The usual way to get there is to move pulse compression, the Doppler FFT and CFAR to C (MATLAB Coder handles these plain numeric functions), a GPU or an FPGA, and keep the scheduler and tracker in software.

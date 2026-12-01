@@ -17,6 +17,10 @@ function validate(p, scn)
     if numel(p.sched.search_sector) ~= 2 || diff(p.sched.search_sector) < 0
         error('config:invalid', 'sched.search_sector must be [az_min az_max] in degrees.');
     end
+    if ~isempty(p.radar.adc_bits) && ~(isscalar(p.radar.adc_bits) && p.radar.adc_bits >= 1 && ...
+            p.radar.adc_bits == round(p.radar.adc_bits))
+        error('config:invalid', 'radar.adc_bits must be a positive integer or [] (ideal).');
+    end
     if p.eccm.agile_channels < 1
         error('config:invalid', 'eccm.agile_channels must be >= 1.');
     end
