@@ -16,7 +16,7 @@ This is the first public version. The single-file `radar_sim.m` (kept in `legacy
 - The link budget (Pt, G, NF, losses) sets the SNR, and jammer power is given as ERP or J/N.
 
 **Radar features beyond the original**
-- Waveform modes per dwell type, each with its own pulse, PRF and pulse count.
+- Waveform modes per dwell type, each with its own pulse, PRF and pulse count. Staggered PRF modes fill MTI blind speeds.
 - Range-only CFAR windows (robust on narrow clutter ridges).
 - IMM tracker, adaptive track revisits and a per-frame track dwell budget.
 - Second-time-around (range-folded) target echoes, and several jammers at once.
@@ -27,4 +27,4 @@ This is the first public version. The single-file `radar_sim.m` (kept in `legacy
 **Validation**
 - Reproduces the original simulator's jamming and sea-state sweeps.
 - Pd matches CA-CFAR theory, and clutter power, echo SNR and J/N match their models.
-- 63 tests (`runTests`), including Code Analyzer cleanliness, also run in GitHub Actions.
+- 64 tests (`runTests`), including Code Analyzer cleanliness, also run in GitHub Actions.

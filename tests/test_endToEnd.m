@@ -92,3 +92,21 @@ function testScenarioEditor(tc)
         'sim.verbose', false);
     tc.verifyEqual(numel(res.coverage), 2);
 end
+
+function testStaggeredPrfFillsBlindSpeed(tc)
+    % 250 m/s closing is the 3-pulse MTI's first blind speed at PRF 5 kHz: invisible on one
+    % PRF, seen on the 5.6 kHz dwells of a staggered mode
+    scn.name = 'blind';
+    scn.targets = scene.target('range', 12e3, 'az', 0, 'speed', 250, 'heading', 180, 'rcs', 2);
+    scn.params.proc.mti = '3pulse';
+    scn.params.sched.search_sector = [-6 6];
+    q = {'sim.duration', 3, 'sim.live_plot', false, 'sim.make_plots', false, 'sim.verbose', false};
+    single = runScenario(scn, q{:});
+    stag = runScenario(scn, q{:}, 'waveform.modes.search.PRF', [5e3 5.6e3], ...
+        'waveform.modes.track.PRF', [5e3 5.6e3]);
+    tc.verifyEqual(single.pd, 0);
+    tc.verifyGreaterThan(stag.pd, 0.3);
+    tc.verifyLessThan(stag.pd, 0.7);              % only the 5.6 kHz dwells see it
+    tc.verifyGreaterThan(stag.coverage, 80);
+    tc.verifyEqual(height(stag.modes), 4);       % search, search_prf2, track, track_prf2
+end

@@ -8,8 +8,10 @@ function scn = popup()
 %
 %   Try: set the Popup's speed to 250 m/s. That is the MTI's first blind speed (2 x 124.9 m/s
 %   closing): its Doppler aliases to zero, the canceller removes it along with the clutter and
-%   it is never detected. Running with 'proc.mti', 'none' brings it back, at the cost of more
-%   clutter false alarms.
+%   it is never detected. Two fixes: 'proc.mti', 'none' (at the cost of more clutter false
+%   alarms), or staggered PRFs, 'waveform.modes.search.PRF', [5e3 5.6e3] and the same for
+%   'waveform.modes.track.PRF': the 5.6 kHz dwells have different blind speeds and see it
+%   (each PRF covers the other's; the 280 m/s skimmer is blind at 5.6 kHz instead).
 scn.name = 'popup';
 scn.description = 'Swerling 1 sea skimmer appearing at 4 s plus a pop-up at 8 s, over sea state 2.';
 scn.targets = [

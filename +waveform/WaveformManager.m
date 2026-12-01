@@ -2,12 +2,15 @@ classdef WaveformManager < handle
 %WAVEFORMMANAGER Holds the designed waveform modes and picks one for each dwell.
 %   wfm = waveform.WaveformManager(p, hw)
 %   wf = wfm.forDwell('search')      mode assigned to a dwell type (p.waveform.assign)
-%   wf = wfm.get('track')            mode by name
+%   wf = wfm.nextForDwell('search')  the same, cycling through the PRFs of a staggered mode
+%   wf = wfm.get('track')            mode (or PRF variant) by name
 %   f0 = wfm.nextChannel()           carrier offset for the next dwell (frequency agility)
 %   wfm.summary()                    table of mode properties
 %
 %   Modes are designed once up front (matched filters, sidelobe levels), as a real radar
-%   would load them into its exciter and processor.
+%   would load them into its exciter and processor. A mode with several PRFs becomes one
+%   designed waveform per PRF, named mode, mode_prf2, mode_prf3...; the scheduler takes them
+%   in turn (staggered PRF).
 
     properties (SetAccess = private)
         hw              % hardware (config.derive)
@@ -16,7 +19,9 @@ classdef WaveformManager < handle
         agile_step      % channel spacing (Hz)
     end
     properties (Access = private)
-        wfs             % struct of designed waveforms, one field per mode
+        wfs             % struct of designed waveforms, one field per mode / PRF variant
+        variants        % mode name -> cell array of its PRF variant names
+        turn            % mode name -> index of the variant to use next
         rs              % the radar's own random stream (agility hops), separate from the scene's
     end
 
@@ -32,8 +37,22 @@ classdef WaveformManager < handle
             end
             obj.rs = RandStream('mt19937ar', 'Seed', seed);
             obj.wfs = struct();
+            obj.variants = struct();
+            obj.turn = struct();
             for name = fieldnames(p.waveform.modes)'
-                obj.wfs.(name{1}) = waveform.design(p.waveform.modes.(name{1}), hw, name{1});
+                m = p.waveform.modes.(name{1});
+                prfs = m.PRF;
+                names = cell(1, numel(prfs));
+                for i = 1:numel(prfs)
+                    names{i} = name{1};
+                    if i > 1
+                        names{i} = sprintf('%s_prf%d', name{1}, i);
+                    end
+                    m.PRF = prfs(i);
+                    obj.wfs.(names{i}) = waveform.design(m, hw, names{i});
+                end
+                obj.variants.(name{1}) = names;
+                obj.turn.(name{1}) = 1;
             end
         end
 
@@ -45,10 +64,23 @@ classdef WaveformManager < handle
         end
 
         function wf = forDwell(obj, dwell_type)
+            % the waveform a dwell type uses (its first PRF for a staggered mode)
             if ~isfield(obj.assign, dwell_type)
                 error('waveform:unknownDwell', 'No waveform assigned to ''%s'' dwells.', dwell_type);
             end
             wf = obj.get(obj.assign.(dwell_type));
+        end
+
+        function wf = nextForDwell(obj, dwell_type)
+            % waveform for the next dwell of this type: staggered modes take their PRFs in turn
+            wf = obj.forDwell(dwell_type);
+            mode = obj.assign.(dwell_type);
+            v = obj.variants.(mode);
+            if numel(v) > 1
+                k = obj.turn.(mode);
+                wf = obj.get(v{k});
+                obj.turn.(mode) = mod(k, numel(v)) + 1;
+            end
         end
 
         function names = modeNames(obj)
@@ -92,7 +124,8 @@ classdef WaveformManager < handle
                 psl_dB(k) = util.db(wf.psl);
                 dwell_ms(k) = wf.duration*1e3;
                 users = fieldnames(obj.assign);
-                used_by{k} = strjoin(users(strcmp(struct2cell(obj.assign), names{k})), ', ');
+                base = regexprep(names{k}, '_prf\d+$', '');
+                used_by{k} = strjoin(users(strcmp(struct2cell(obj.assign), base)), ', ');
                 if isempty(used_by{k})
                     used_by{k} = '-';
                 end

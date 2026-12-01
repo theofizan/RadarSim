@@ -6,7 +6,9 @@ function m = mode(varargin)
 %     type        'LFM', 'phase', 'LFM+phase' or 'stepped LFM'          ['LFM']
 %     tau         pulse length (s)                                     [20e-6]
 %     B           swept / coded bandwidth (Hz)                         [5e6]
-%     PRF         pulse repetition frequency (Hz)                      [5e3]
+%     PRF         pulse repetition frequency (Hz); several values make a  [5e3]
+%                 staggered mode: successive dwells cycle through them, which moves MTI
+%                 blind speeds and Doppler ambiguities from dwell to dwell
 %     pulses      pulses per dwell (Doppler FFT length)                [32]
 %     phase_code  'P4' or 'Barker13', for type 'phase'                 ['P4']
 %     num_chips   LFM sub-chirps, for type 'LFM+phase'                 [16]

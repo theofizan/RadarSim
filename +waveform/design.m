@@ -1,7 +1,7 @@
 function wf = design(m, hw, name)
 %DESIGN Build everything the scene and the processor need for one waveform mode.
 %   wf = waveform.design(m, hw, name)
-%     m    mode struct (waveform.mode)
+%     m    mode struct (waveform.mode); for a staggered mode, its first PRF
 %     hw   hardware from config.derive (sample rate, wavelength)
 %
 %   Pulse: tx (transmitted samples), ref (matched filter reference, tapered for LFM),
@@ -16,6 +16,7 @@ function wf = design(m, hw, name)
     if nargin < 3
         name = m.type;
     end
+    m.PRF = m.PRF(1); % a staggered mode is designed one PRF at a time (WaveformManager)
     wf.name = name;
     wf.mode = m;
     wf.type = m.type;

@@ -87,7 +87,7 @@ classdef Scheduler < handle
             if nargin < 5
                 track_id = NaN;
             end
-            wf = obj.wfm.forDwell(type);
+            wf = obj.wfm.nextForDwell(type);
             obj.num_dwells = obj.num_dwells + 1;
             dw.id = obj.num_dwells;
             dw.type = type;

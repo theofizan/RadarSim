@@ -12,9 +12,9 @@ These are possible next steps, grouped by what they bring. They come roughly in 
 
 ## Radar capability
 
-- **PRF diversity.** Stagger PRFs between scans to resolve velocity (and range) ambiguity, so fast targets get a correct initial velocity without `track.doppler_init = false`.
+- **Ambiguity resolution.** Staggered PRFs already fill MTI blind speeds (`'PRF', [5e3 5.6e3]`). Next, combine detections from different PRFs (Chinese remainder or clustering) to resolve Doppler and range ambiguity. Fast targets would then get a correct initial velocity without `track.doppler_init = false`.
 - **Elevation.** Add a 3-D geometry, an elevation beam and height finding. Multipath already uses target altitude.
-- **Association.** Replace nearest neighbour with global nearest neighbour (Hungarian / auction) or JPDA for dense raids and crossings.
+- **Association.** Replace nearest neighbor with global nearest neighbor (Hungarian / auction) or JPDA for dense raids and crossings.
 - **Track initiation.** Add M-of-N logic with velocity consistency, and track quality scores driving the adaptive revisits.
 - **Clutter.** Add clutter maps (cell-by-cell average power for slow and stationary targets), adaptive MTI weights, land clutter, and rain.
 - **ECCM.** Add deception jamming (range/velocity gate pull-off) and a jammer that follows frequency hops.

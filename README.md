@@ -9,7 +9,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 ## Features
 
 - **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, an optional auxiliary channel, and optional receiver impairments (ADC quantization and clipping, I/Q imbalance, DC offset, monopulse channel mismatch).
-- **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. Frequency agility is also handled here.
+- **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. A mode can also use staggered PRFs, cycling dwell to dwell to fill MTI blind speeds. Frequency agility is also handled here.
 - **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceller and the jam strobe measurement also live here. The numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled version is verified identical to the MATLAB code.
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for maneuvering targets, with chi-square gating and nearest-neighbor association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
 - **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It also adds home-on-jam dwells and enforces a per-frame track dwell budget.
@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 63 unit, integration, end-to-end and code-quality tests (`runTests`).
+- **Tests:** 64 unit, integration, end-to-end and code-quality tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -280,7 +280,7 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
 
 ## Limitations
 
-The simulator is 2-D with the radar at the origin. The antenna is a Gaussian beam with monopulse in azimuth only. Targets beyond the unambiguous range fold in as second-time-around echoes, but there is no PRF diversity to resolve the ambiguity. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modeling-assumptions-and-limits).
+The simulator is 2-D with the radar at the origin. The antenna is a Gaussian beam with monopulse in azimuth only. Targets beyond the unambiguous range fold in as second-time-around echoes. Staggered PRFs fill blind speeds, but the tracker does not combine PRFs to resolve range or Doppler ambiguity. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modeling-assumptions-and-limits).
 
 ## References
 

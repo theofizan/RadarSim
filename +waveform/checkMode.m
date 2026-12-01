@@ -18,9 +18,12 @@ function checkMode(m, fs, name)
         error('config:invalid', '%s: bandwidth %.1f MHz does not fit the %.1f MHz sample rate.', ...
             name, span/1e6, fs/1e6);
     end
-    if m.tau * m.PRF >= 0.5
+    if isempty(m.PRF) || any(m.PRF <= 0)
+        error('config:invalid', '%s.PRF must be one or more positive values (Hz).', name);
+    end
+    if any(m.tau * m.PRF >= 0.5)
         error('config:invalid', '%s: duty cycle %.0f%% is too high (pulse %.1f us, PRI %.1f us).', ...
-            name, 100*m.tau*m.PRF, m.tau*1e6, 1e6/m.PRF);
+            name, 100*m.tau*max(m.PRF), m.tau*1e6, 1e6/max(m.PRF));
     end
     if round(m.tau * fs) < 2
         error('config:invalid', '%s: pulse is shorter than two samples.', name);
