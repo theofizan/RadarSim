@@ -77,6 +77,7 @@ function res = runScenario(scn, varargin)
     det_log = zeros(0, 3);
     dw_log = zeros(0, 5);   % t0, az, type (1 search, 2 track, 3 hoj), track id, duration
     dw_ndet = zeros(0, 1);
+    strobe_log = zeros(0, 4); % every search dwell: t0, beam az, noise floor rise (dB), strobe az
     type_code = struct('search', 1, 'track', 2, 'hoj', 3);
     hoj_log = zeros(0, 2 + numel(world.jammers)); % [t, angle track az, true jammer az...]
     example = [];
@@ -104,6 +105,7 @@ function res = runScenario(scn, varargin)
             if ~strcmp(rec.dwell.type, 'search')
                 continue
             end
+            strobe_log(end+1,:) = [rec.dwell.t0, rec.dwell.az, rec.noise_rise_dB, rec.strobe_az]; %#ok<AGROW>
             wf = ctrl.wfm.get(rec.dwell.mode);
             tr = world.truth(rec.dwell.t0 + wf.duration/2);
             [hit, opp, nf] = metrics.scoreDwell(rec.dets, tr, rec.dwell.az, wf, hw);
@@ -152,11 +154,11 @@ function res = runScenario(scn, varargin)
     names = ["search"; "track"; "hoj"];
     res.dwell_log = table(dw_log(:,1), dw_log(:,2), names(dw_log(:,3)), dw_log(:,4), dw_log(:,5), dw_ndet, ...
         'VariableNames', {'t0', 'az', 'type', 'track_id', 'duration', 'detections'});
-    res.strobes = ctrl.strobes;
+    res.strobes = strobe_log;
     res.last_scan = sortrows(ctrl.lastScan(), 2);
     res.last_scan = res.last_scan(:, 2:3);
-    res.jam_rise_mean = mean(ctrl.strobes(:,3));
-    res.jam_rise_max = max(ctrl.strobes(:,3));
+    res.jam_rise_mean = mean(strobe_log(:,3));
+    res.jam_rise_max = max(strobe_log(:,3));
 
     % jamming: burn-through, strobe bearing error, home-on-jam
     res.R_bt = NaN;

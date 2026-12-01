@@ -144,6 +144,9 @@ classdef TrackManager < handle
             gone = (conf & m >= c.max_miss_confirmed) | (~conf & m >= c.max_miss_tentative);
             obj.dead = [obj.dead obj.tracks(gone)];
             obj.tracks(gone) = [];
+            if numel(obj.dead) > c.keep_deleted
+                obj.dead = obj.dead(end-c.keep_deleted+1:end);
+            end
         end
 
         function [ids, t_last] = confirmedIds(obj)

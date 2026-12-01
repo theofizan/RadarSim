@@ -32,7 +32,7 @@ classdef RadarController < handle
         proc        % sigproc.SignalProcessor
         tm          % tracker.TrackManager
         hoj         % tracker.AngleTracker
-        strobes = zeros(0, 4)   % every search dwell: [t beam_az noise_rise_dB strobe_az]
+        strobes = zeros(0, 4)   % recent search dwells (last 10 scans): [t beam_az noise_rise_dB strobe_az]
     end
 
     methods
@@ -79,6 +79,10 @@ classdef RadarController < handle
                 seg_dets = [seg_dets rec.dets]; %#ok<AGROW>
                 obj.strobes(end+1,:) = [rec.dwell.t0, az, rec.noise_rise_dB, rec.strobe_az];
                 recs{end+1} = rec; %#ok<AGROW>
+            end
+            keep = 10 * numel(obj.sched.search_az); % bounded history, enough for the strobe logic
+            if size(obj.strobes, 1) > keep
+                obj.strobes = obj.strobes(end-keep+1:end, :);
             end
             merged = sigproc.mergeBeams(seg_dets, obj.p.proc.merge, obj.hw.dR, obj.hw.beamwidth);
             obj.tm.searchUpdate(merged, beams);

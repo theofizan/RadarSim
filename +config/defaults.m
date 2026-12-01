@@ -90,6 +90,7 @@ p.track.gate = 13.8;              % chi-square gate, 2 dof (13.8 = 99.9%)
 p.track.confirm_hits = 3;         % hits to confirm a tentative track
 p.track.max_miss_tentative = 2;   % misses that delete a tentative track
 p.track.max_miss_confirmed = 3;   % consecutive misses that delete a confirmed track
+p.track.keep_deleted = Inf;       % deleted tracks kept for scoring/display (cap it for long live runs)
 p.track.doppler_init = true;      % start tracks with the Doppler radial velocity (turn off when
                                   % targets can exceed the unambiguous velocity)
 p.track.init_vel_sigma = 50;      % initial velocity uncertainty per axis (m/s)
