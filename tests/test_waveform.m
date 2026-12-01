@@ -68,6 +68,20 @@ function testManagerAssignsModes(tc)
     tc.verifyEqual(wfm.nextChannel(), 0); % no agility by default
 end
 
+function testExportRoundTrip(tc)
+    wf = waveform.design(waveform.mode(), tc.TestData.hw, 'x');
+    f = [tempname '.iq'];
+    cleanup = onCleanup(@() delete(f));
+    x = waveform.export(wf, f, 'span', 'pri', 'format', 'int16', 'scale', 0.5);
+    tc.verifyEqual(numel(x), wf.num_samples);
+    fid = fopen(f);
+    v = fread(fid, Inf, 'int16');
+    fclose(fid);
+    y = complex(v(1:2:end), v(2:2:end)).' / 32767;
+    tc.verifyEqual(y, 0.5*x, 'AbsTol', 1e-4);
+    tc.verifyEqual(numel(waveform.export(wf, '', 'span', 'dwell')), wf.M * wf.num_samples);
+end
+
 function testAgilityStaysInBand(tc)
     p = config.set(config.defaults(), 'eccm.agile_channels', 8, 'eccm.agile_step', 10e6);
     wfm = waveform.WaveformManager(p, config.derive(p));

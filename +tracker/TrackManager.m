@@ -2,23 +2,27 @@ classdef TrackManager < handle
 %TRACKMANAGER Track initiation, association, confirmation and deletion.
 %   tm = tracker.TrackManager(p, hw)
 %   tm.searchUpdate(dets, beam_az)   search detections: update tentative tracks, start new ones
-%   [x, az, R] = tm.predict(id, t)   predicted state of a track at time t
+%   [x, az, R, P] = tm.predict(id, t)  predicted state and covariance of a track at time t
 %   tm.trackDwellUpdate(id, dets)    result of a dedicated track dwell
 %   tm.miss(id)                      a revisit that could not be made counts as a miss
 %   tm.prune()                       delete tracks with too many misses
 %   ids = tm.confirmedIds()
 %
-%   Filter: constant velocity Kalman filter in x/y, monopulse range/azimuth converted to x/y.
+%   Filter (track.filter): 'cv', a constant velocity Kalman filter in x/y with process noise
+%   track.q; or 'imm', an interacting multiple model of two constant velocity models (q and
+%   track.imm_q_high) that follows manoeuvres without the noise of a high q on straight legs.
+%   Measurements: monopulse range/azimuth converted to x/y.
 %   Initiation: every search detection outside an existing gate starts a tentative track
 %   (radial velocity from Doppler, cross range velocity unknown); confirm_hits associated
 %   detections confirm it. Confirmed tracks are then maintained only by their own track
 %   dwells; search detections inside a confirmed track's gate are ignored. Nearest neighbour
 %   association in a chi-square gate.
 %
-%   Track struct: id, x [x vx y vy], P, t, hits, misses, confirmed, t_confirmed, and hist,
-%   one row [t x vx y vy confirmed] per update.
+%   Track struct: id, x [x vx y vy], P, t, hits, misses, confirmed, t_confirmed, imm (model
+%   states and probabilities, 'imm' filter only), and hist, one row
+%   [t x vx y vy confirmed p_manoeuvre] per update (p_manoeuvre NaN for 'cv').
 %
-%   Ref: [Blackman99], [BarShalom01] (docs/references.md)
+%   Ref: [Blackman99], [BarShalom01] ch. 6 and 11 (docs/references.md)
 
     properties (SetAccess = private)
         tracks      % active tracks
@@ -29,6 +33,8 @@ classdef TrackManager < handle
         cfg         % p.track
         beamwidth
         km
+        imm_q       % process noise of each IMM model
+        imm_Pt      % IMM mode transition matrix
     end
 
     methods
@@ -36,6 +42,9 @@ classdef TrackManager < handle
             obj.cfg = p.track;
             obj.beamwidth = hw.beamwidth;
             obj.km = hw.km;
+            obj.imm_q = [p.track.q, p.track.imm_q_high];
+            s = p.track.imm_switch;
+            obj.imm_Pt = [1-s(1) s(1); s(2) 1-s(2)];
             obj.tracks = tracker.TrackManager.emptyTracks();
             obj.dead = obj.tracks;
         end
@@ -55,7 +64,7 @@ classdef TrackManager < handle
                 best = 0;
                 best_d2 = c.gate;
                 for k = 1:numel(obj.tracks)
-                    d2 = tracker.gateDistance(tracker.kfPredict(obj.tracks(k), d.t, c.q), z, Rm);
+                    d2 = tracker.gateDistance(obj.predictTrack(obj.tracks(k), d.t), z, Rm);
                     if d2 < c.gate
                         if obj.tracks(k).confirmed
                             skip = true; % left to the track dwells
@@ -94,9 +103,10 @@ classdef TrackManager < handle
             end
         end
 
-        function [x, az, R] = predict(obj, id, t)
-            trk = tracker.kfPredict(obj.tracks(obj.index(id)), t, obj.cfg.q);
+        function [x, az, R, P] = predict(obj, id, t)
+            trk = obj.predictTrack(obj.tracks(obj.index(id)), t);
             x = trk.x;
+            P = trk.P;
             [R, az] = util.xy2polar(x(1), x(3));
         end
 
@@ -107,7 +117,7 @@ classdef TrackManager < handle
             best_d2 = obj.cfg.gate;
             for j = 1:numel(dets)
                 [z, Rm] = obj.measurement(dets(j));
-                d2 = tracker.gateDistance(tracker.kfPredict(trk, dets(j).t, obj.cfg.q), z, Rm);
+                d2 = tracker.gateDistance(obj.predictTrack(trk, dets(j).t), z, Rm);
                 if d2 < best_d2
                     best = j;
                     best_d2 = d2;
@@ -167,11 +177,26 @@ classdef TrackManager < handle
             [z, Rm] = tracker.polarMeasurement(d.R, d.az, obj.cfg.sigma_R, s_az);
         end
 
+        function trk = predictTrack(obj, trk, t)
+            if isempty(trk.imm)
+                trk = tracker.kfPredict(trk, t, obj.cfg.q);
+            else
+                trk = tracker.immPredict(trk, t, obj.imm_q, obj.imm_Pt);
+            end
+        end
+
         function trk = correct(obj, trk, t, z, Rm)
-            trk = tracker.kfUpdate(tracker.kfPredict(trk, t, obj.cfg.q), z, Rm);
+            trk = obj.predictTrack(trk, t);
+            if isempty(trk.imm)
+                trk = tracker.kfUpdate(trk, z, Rm);
+                p_man = NaN;
+            else
+                trk = tracker.immUpdate(trk, z, Rm);
+                p_man = trk.imm.mu(2);
+            end
             trk.hits = trk.hits + 1;
             trk.misses = 0;
-            trk.hist(end+1,:) = [trk.t trk.x' trk.confirmed];
+            trk.hist(end+1,:) = [trk.t trk.x' trk.confirmed p_man];
         end
 
         function trk = initiate(obj, d, z, Rm)
@@ -188,7 +213,14 @@ classdef TrackManager < handle
             trk.misses = 0;
             trk.confirmed = false;
             trk.t_confirmed = NaN;
-            trk.hist = [d.t trk.x' 0];
+            trk.imm = [];
+            p_man = NaN;
+            if strcmp(obj.cfg.filter, 'imm')
+                p_man = 0.2;
+                trk.imm = struct('x', [trk.x trk.x], 'P', cat(3, trk.P, trk.P), ...
+                    'mu', [1-p_man; p_man], 'c', [1-p_man; p_man]);
+            end
+            trk.hist = [d.t trk.x' 0 p_man];
             obj.next_id = obj.next_id + 1;
         end
     end
@@ -196,7 +228,7 @@ classdef TrackManager < handle
     methods (Static)
         function t = emptyTracks()
             t = struct('id', {}, 'x', {}, 'P', {}, 't', {}, 'hits', {}, 'misses', {}, ...
-                'confirmed', {}, 't_confirmed', {}, 'hist', {});
+                'confirmed', {}, 't_confirmed', {}, 'imm', {}, 'hist', {});
         end
     end
 end

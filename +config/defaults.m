@@ -73,9 +73,17 @@ p.sched.beams_per_segment = 8;    % search beams between each round of track dwe
 p.sched.max_track_az = 60;        % no track dwells beyond this azimuth (deg)
 p.sched.max_track_dwells = Inf;   % track dwells per frame; with more confirmed tracks than this,
                                   % the ones updated longest ago go first
+p.sched.revisit = 'frame';        % 'frame': every confirmed track every frame; 'adaptive': only
+                                  % when its predicted angle uncertainty or age calls for it
+p.sched.revisit_sigma = 0.3;      % adaptive: revisit when predicted angle sigma > this x beamwidth
+p.sched.max_revisit_interval = 1; % adaptive: revisit at least this often (s)
 
 %% Track manager
+p.track.filter = 'cv';            % 'cv' constant velocity Kalman filter, or 'imm': two constant
+                                  % velocity models (q and imm_q_high) mixed by likelihood
 p.track.q = 3;                    % white acceleration noise of the constant velocity model (m/s^2)
+p.track.imm_q_high = 40;          % IMM manoeuvre model acceleration noise (m/s^2)
+p.track.imm_switch = [0.01 0.1];  % IMM P(quiet -> manoeuvre), P(manoeuvre -> quiet) per update
 p.track.sigma_R = 10;             % range measurement accuracy (m)
 p.track.min_sigma_az = 0.02;      % floor on the monopulse angle accuracy (deg)
 p.track.gate = 13.8;              % chi-square gate, 2 dof (13.8 = 99.9%)

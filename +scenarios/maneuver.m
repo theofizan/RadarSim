@@ -4,9 +4,11 @@ function scn = maneuver()
 %   easterly course, built as a path of points along the arc.
 %   Helo: a 300 m box at 60 m/s (path + speed).
 %   Dash: timed waypoints, cruising at 150 m/s then doubling its speed at t = 8 s.
-%   The constant velocity Kalman filter lags in the turn and after the speed step;
-%   track.q is raised from the default 3 to 20 m/s^2 so the tracks hold. Compare
-%   runScenario('maneuver', 'track.q', 3).
+%   A single constant velocity Kalman filter with the default q = 3 m/s^2 lags in the turn
+%   and after the speed step and drops the tracks (8 tracks for 3 targets); q = 20 holds them
+%   but is noisier on straight legs. This scenario uses the IMM filter (quiet q = 3 and
+%   manoeuvre q = 40 models), which holds all three with the lowest error. Compare
+%   runScenario('maneuver', 'track.filter', 'cv') and ..., 'track.filter', 'cv', 'track.q', 20).
 scn.name = 'maneuver';
 scn.description = 'A fighter in a 6 g turn, a helicopter flying a box, and a target that doubles its speed.';
 
@@ -32,5 +34,5 @@ scn.targets = [
     scene.target('name', 'Dash', 'waypoints', dash_wp, 'rcs', 2, 'alt', 1000)
 ];
 scn.params.sim.duration = 20;
-scn.params.track.q = 20;
+scn.params.track.filter = 'imm';
 end

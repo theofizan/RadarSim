@@ -7,3 +7,4 @@
 %   checkMode       - Validate a mode against the sample rate
 %   peakSidelobe    - Matched filter peak sidelobe level
 %   spectrogram     - Short-time Fourier transform
+%   export          - Write transmit samples for an SDR / AWG (int16, float32, mat)

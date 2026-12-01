@@ -15,7 +15,7 @@ save_fig(viz.scenario('maneuver'), 'scenario_maneuver');
 save_fig(viz.waveforms(), 'waveforms');
 
 % runs: PPI (first figure), range-Doppler (second)
-runs = {'baseline', 'sea_clutter', 'ssj', 'maneuver'};
+runs = {'baseline', 'sea_clutter', 'ssj', 'maneuver', 'raid'};
 for k = 1:numel(runs)
     close all;
     res = runScenario(runs{k}, quiet{:});

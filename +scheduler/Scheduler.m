@@ -5,11 +5,15 @@ classdef Scheduler < handle
 %   dw = sched.makeDwell(type, az, t, id)    dwell request ('search', 'track' or 'hoj')
 %   dw = sched.makeCalDwell(mode, t)         noise calibration dwell for a waveform mode
 %   ok = sched.canPoint(az)                  within the track dwell azimuth limits
-%   ids = sched.selectRevisits(ids, t_last)  confirmed tracks to revisit this frame
+%   ids = sched.selectRevisits(ids, age, sig) confirmed tracks to revisit this frame
 %
-%   Frame layout (run by RadarController): beams_per_segment search beams, then one revisit
-%   dwell per confirmed track, then a home-on-jam dwell if there is a jammer angle track.
+%   Frame layout (run by RadarController): beams_per_segment search beams, then revisit
+%   dwells for confirmed tracks, then a home-on-jam dwell if there is a jammer angle track.
 %   The search raster steps through search_az in order and wraps around.
+%   Revisits ('sched.revisit'): 'frame' revisits every confirmed track every frame;
+%   'adaptive' only those whose predicted angle uncertainty exceeds revisit_sigma x beamwidth
+%   or that have not been updated for max_revisit_interval, which frees time for search.
+%   Either way at most max_track_dwells per frame, stalest first.
 %
 %   Dwell request (struct)
 %     id           running dwell number
@@ -26,6 +30,9 @@ classdef Scheduler < handle
         beams_per_segment
         max_track_az
         max_track_dwells
+        revisit             % 'frame' or 'adaptive'
+        revisit_sigma       % adaptive threshold (beamwidths)
+        max_revisit_interval
         num_dwells = 0
     end
     properties (Access = private)
@@ -44,6 +51,9 @@ classdef Scheduler < handle
             obj.beams_per_segment = p.sched.beams_per_segment;
             obj.max_track_az = p.sched.max_track_az;
             obj.max_track_dwells = p.sched.max_track_dwells;
+            obj.revisit = p.sched.revisit;
+            obj.revisit_sigma = p.sched.revisit_sigma;
+            obj.max_revisit_interval = p.sched.max_revisit_interval;
             obj.wfm = wfm;
         end
 
@@ -54,11 +64,17 @@ classdef Scheduler < handle
             obj.beam = mod(idx(end), n) + 1;
         end
 
-        function ids = selectRevisits(obj, ids, t_last)
-            % track revisits for this frame: all of them, or if over the per-frame budget,
-            % the ones whose last update is oldest
+        function ids = selectRevisits(obj, ids, age, sig_bw)
+            % track revisits for this frame
+            %   age     time since each track's last update (s)
+            %   sig_bw  predicted angle uncertainty of each track (beamwidths)
+            if strcmp(obj.revisit, 'adaptive')
+                due = sig_bw > obj.revisit_sigma | age >= obj.max_revisit_interval;
+                ids = ids(due);
+                age = age(due);
+            end
             if numel(ids) > obj.max_track_dwells
-                [~, order] = sort(t_last);
+                [~, order] = sort(age, 'descend');
                 ids = ids(order(1:obj.max_track_dwells));
             end
         end

@@ -36,10 +36,17 @@ end
 
 function testRevisitBudgetTakesStalestTracks(tc)
     s = makeScheduler('sched.max_track_dwells', 2);
-    ids = s.selectRevisits([4 9 2 7], [1.0 0.2 0.9 0.5]);
+    ids = s.selectRevisits([4 9 2 7], [0 0.8 0.1 0.5], [0.1 0.1 0.1 0.1]);
     tc.verifyEqual(ids, [9 7]);
     s = makeScheduler();
-    tc.verifyEqual(s.selectRevisits([4 9 2 7], [1 2 3 4]), [4 9 2 7]); % unlimited by default
+    tc.verifyEqual(s.selectRevisits([4 9 2 7], [0 0 0 0], [0 0 0 0]), [4 9 2 7]); % every frame by default
+end
+
+function testAdaptiveRevisitOnlyWhenDue(tc)
+    s = makeScheduler('sched.revisit', 'adaptive', 'sched.revisit_sigma', 0.3, 'sched.max_revisit_interval', 1);
+    % track 1 fresh and tight, 2 uncertain, 3 old, 4 fresh and tight
+    ids = s.selectRevisits([1 2 3 4], [0.1 0.1 1.2 0.2], [0.05 0.5 0.05 0.1]);
+    tc.verifyEqual(ids, [2 3]);
 end
 
 function testTrackAzimuthLimit(tc)

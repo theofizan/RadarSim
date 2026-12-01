@@ -11,13 +11,13 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, and an optional auxiliary channel.
 - **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. Frequency agility is also handled here.
 - **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceller and the jam strobe measurement also live here.
-- **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form) with chi-square gating and nearest-neighbour association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
-- **Scheduler** (`+scheduler`) runs the search raster, interleaves track revisits, and adds home-on-jam dwells.
+- **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for manoeuvring targets, with chi-square gating and nearest-neighbour association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
+- **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It also adds home-on-jam dwells and enforces a per-frame track dwell budget.
 - **Configuration** (`+config`) keeps every parameter in one documented file. Scenarios override parts of it, and any run can override any parameter by dotted path, e.g. `'proc.cfar.type', 'OS'`. Typos are caught and the closest valid name is suggested.
-- **Scenarios** (`+scenarios`) come as eight ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
+- **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
-- **Record/replay front end** (`+frontend`) records every IQ cube and replays it into a new radar, which reproduces the run exactly.
-- **Tests:** 46 unit, integration and end-to-end tests (`runTests`).
+- **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
+- **Tests:** 49 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -75,13 +75,13 @@ setup.m, runTests.m
 +sigproc/            SignalProcessor, rangeDoppler, cfar2d, cfarAlpha, blankSidelobes, ...
 +tracker/            TrackManager, AngleTracker, Kalman filter functions
 +scheduler/          Scheduler
-+frontend/           Recorder, Replay
++frontend/           Recorder, Replay, HardwareTemplate
 +metrics/            scoring and diagnostics
 +viz/                ppi, scenario, waveforms, rangeDoppler, clutterDiagnostics, ...
 +util/               coordinates, dB, windows, constants
 examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay
 tests/               matlab.unittest suites
-docs/                architecture.md, references.md, img/
+docs/                architecture.md, hardware.md, references.md, img/
 legacy/              the original single-file simulator
 ```
 
@@ -141,11 +141,12 @@ Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_ca
 | `baseline` | five air targets 9–25 km in receiver noise; the reference case |
 | `sea_clutter` | sea state 3 from a 20 m mast, plus a slow boat near the clutter ridge; range-only OS-CFAR and a 3-pulse MTI hold the false alarm rate at the noise-only level |
 | `crossing` | two aircraft crossing within ~300 m, plus an overtaking pair on one bearing (association) |
-| `maneuver` | a fighter in a 6 g turn and a helicopter flying a box (paths), a target that doubles its speed (waypoints); shows the filter's process-noise trade-off |
+| `maneuver` | a fighter in a 6 g turn and a helicopter flying a box (paths), a target that doubles its speed (waypoints); the IMM filter holds what a low-q CV filter drops |
 | `ssj` | 40 dB self-screening jammer on T2, with home-on-jam |
 | `soj` | 60 dB stand-off jammer at 45 km, with sidelobe canceller and home-on-jam |
 | `popup` | Swerling 1 sea skimmer and pop-up appearing mid-run, faster than the unambiguous velocity (aliased Doppler, MTI blind speeds) |
 | `formation` | two-ship formations: resolved in range, unresolved in angle |
+| `raid` | sixteen aircraft in four groups; adaptive track revisits keep the search going |
 | `template` | annotated starting point |
 
 ## Examples
@@ -192,8 +193,9 @@ Other tools: `config.describe()` lists every parameter path and its default, and
 | `baseline` | 5 / 5 | 100% | 0 | 0.08 | |
 | `crossing` | 4 / 4 | 100% | 0 | 0.09 | no track swaps at the crossing or the overtake |
 | `formation` | 2 / 4 | 80% | 0 | 0.08 | in-trail pair resolved; abreast pair (1° apart) gets one centroid track, as expected |
-| `maneuver` | 3 / 3 | 100% | 0 | 0.08 | with `track.q = 3` the turns break the tracks |
+| `maneuver` | 3 / 3 | 100% | 0 | 0.08 | IMM filter; a CV filter with `q = 3` breaks the 3 targets into 8 tracks |
 | `popup` | 3 / 3 | 100% | 0 | 0.03 | confirmed within ~0.5 s of appearing |
+| `raid` | 16 / 16 | 91% | 0 | 0.08 | adaptive revisits use 10% of radar time on tracking; revisiting every frame takes 60% and holds only 13 / 16 |
 | `sea_clutter` | 6 / 6 | 100% | 1 | 0.08 | sea state 3, boat included |
 | `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceller removes the 60 dB SOJ |
 | `ssj` | 4 / 5 | 0% (T2) | 0 | 0.08 | T2 hidden (burn-through 3.5 km); home-on-jam holds its bearing to 0.36° RMS |
@@ -229,7 +231,7 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
 
 ## Limitations
 
-The simulator is 2-D with the radar at the origin. The antenna is a Gaussian beam with monopulse in azimuth only. Targets beyond the unambiguous range are not folded in, although clutter is. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modelling-assumptions-and-limits).
+The simulator is 2-D with the radar at the origin. The antenna is a Gaussian beam with monopulse in azimuth only. Targets beyond the unambiguous range fold in as second-time-around echoes, but there is no PRF diversity to resolve the ambiguity. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modelling-assumptions-and-limits).
 
 ## References
 

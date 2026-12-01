@@ -1,6 +1,8 @@
 % TRACKER Track management and filtering.
 %   TrackManager      - Initiation, association, confirmation, deletion
 %   AngleTracker      - Home-on-jam angle-only track
+%   immPredict        - Interacting multiple model prediction (two CV models)
+%   immUpdate         - Interacting multiple model update
 %   kfPredict         - Constant velocity prediction
 %   kfUpdate          - Kalman update (Joseph form)
 %   gateDistance      - Mahalanobis distance for gating

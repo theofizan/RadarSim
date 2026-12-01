@@ -18,8 +18,10 @@ classdef Scene < handle
 %   What it models: targets with RCS fluctuation (Swerling 0-4) and optional four-ray sea
 %   multipath, Gaussian mainlobe + flat sidelobe antenna with amplitude monopulse, K
 %   distributed sea clutter with range folding, spot noise jammers (self screening or stand
-%   off), receiver blanking during transmit. Targets beyond the unambiguous range and targets
-%   in the antenna sidelobes are not injected.
+%   off), receiver blanking during transmit. Targets beyond the unambiguous range fold in
+%   (second-time-around echoes): the echo received in PRI m was sent by pulse m - k, k = the
+%   number of whole PRIs in the round trip, so it appears at range R - k R_max and is missing
+%   from the first k pulses of the dwell. Targets in the antenna sidelobes are not injected.
 %
 %   Ref: [Swerling60], [Sherman11], [Schleher99] (docs/references.md)
 
@@ -83,14 +85,20 @@ classdef Scene < handle
                     end
                     off = az(m) - dwell.az;
                     g = scene.antennaGain(off, hw); % one-way power = two-way voltage
-                    if g <= hw.sidelobe || R(m) > wf.R_max
+                    if g <= hw.sidelobe
                         continue
+                    end
+                    % second-time-around: whole PRIs in the round trip, sent by pulse m - k
+                    tau = 2*R(m)/hw.c;
+                    k_amb = floor(tau / wf.PRI);
+                    if m - k_amb < 1
+                        continue % its pulse went out before this dwell started
                     end
                     amp = sqrt(hw.snr_const * rcs(m) / R(m)^4) * g;
                     if obj.sea.multipath
                         amp = amp * scene.sea.pathFactor(obj.sea, hw, R(m), tgt.alt)^2; % out and back
                     end
-                    echo = amp * exp(-1j*4*pi*R(m)/hw.lambda) * wf.eval(t_fast - 2*R(m)/hw.c);
+                    echo = amp * exp(-1j*4*pi*R(m)/hw.lambda) * wf.eval(t_fast - (tau - k_amb*wf.PRI));
                     S(m,:) = S(m,:) + echo;
                     D(m,:) = D(m,:) + echo * hw.km * off / hw.beamwidth;
                     if hw.aux_channel

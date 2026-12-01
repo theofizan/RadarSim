@@ -73,7 +73,7 @@ Samples during transmit are zero (receiver blanked).
 
 ### Track (`tracker.TrackManager`)
 
-`id`, `x = [x vx y vy]`, `P`, `t`, `hits`, `misses`, `confirmed`, `t_confirmed`, `hist` (one row `[t x vx y vy confirmed]` per update).
+`id`, `x = [x vx y vy]`, `P`, `t`, `hits`, `misses`, `confirmed`, `t_confirmed`, `imm` (per-model states and mode probabilities when `track.filter = 'imm'`), `hist` (one row `[t x vx y vy confirmed p_manoeuvre]` per update).
 
 ## Running on hardware or recorded data
 
@@ -84,7 +84,7 @@ cube = fe.transmitReceive(dwell, wf)   % transmit the dwell, return the IQ cube
 cube = fe.noiseOnly(dwell, wf)         % receiver noise, transmitter off (noise calibration)
 ```
 
-Any object with these two methods can drive the radar. `frontend.Recorder` wraps a front end and keeps every cube it returns. `frontend.Replay` serves recorded cubes back in order. `examples/record_and_replay.m` records a simulated run, replays it into a fresh controller and checks that the tracks are identical. A hardware driver would implement the same two methods: set up the exciter from `wf.tx`, `dwell.freq_offset` and `dwell.az`, then return the digitized channels in cube format.
+Any object with these two methods can drive the radar ([hardware.md](hardware.md) has the details). `frontend.Recorder` wraps a front end and keeps every cube it returns. `frontend.Replay` serves recorded cubes back in order. `examples/record_and_replay.m` records a simulated run, replays it into a fresh controller and checks that the tracks are identical. A hardware driver would implement the same two methods: set up the exciter from `wf.tx`, `dwell.freq_offset` and `dwell.az`, then return the digitized channels in cube format.
 
 ## Packages
 
@@ -97,7 +97,7 @@ Any object with these two methods can drive the radar. `frontend.Recorder` wraps
 | `+sigproc` | the IQ signal processor | `SignalProcessor`, `rangeDoppler`, `cfar2d`, `cfarAlpha` |
 | `+tracker` | track manager and filters | `TrackManager`, `AngleTracker`, `kfPredict`, `kfUpdate` |
 | `+scheduler` | radar resource manager | `Scheduler` |
-| `+frontend` | front end adapters (record / replay) | `Recorder`, `Replay` |
+| `+frontend` | front end adapters (record / replay, hardware skeleton) | `Recorder`, `Replay`, `HardwareTemplate` |
 | `+metrics` | scoring against truth, diagnostics | `scoreDwell`, `trackScores`, `coverage`, `pfaTest`, `clutterStats` |
 | `+viz` | figures | `ppi`, `scenario`, `waveforms`, `rangeDoppler`, `clutterDiagnostics` |
 | `+util` | small helpers (coordinates, dB, windows, constants) | |
@@ -106,7 +106,7 @@ Any object with these two methods can drive the radar. `frontend.Recorder` wraps
 
 - 2-D geometry: the radar is at the origin and targets move in the horizontal plane. Altitude is used only for sea multipath.
 - Antenna: Gaussian mainlobe with a flat sidelobe floor and amplitude comparison monopulse in azimuth only. Targets in the sidelobes are not injected (−60 dB two way at the default −30 dB one-way level).
-- Targets beyond the unambiguous range are not folded in (clutter is). Doppler can alias; `scoreDwell` accounts for this.
+- Targets beyond the unambiguous range fold in as second-time-around echoes (missing from the first pulses of each dwell, since there is no transmission before it). Doppler can alias; `scoreDwell` accounts for both when scoring.
 - Sea clutter: one scatterer per range sample, sidelobe clutter ignored, texture fixed over a dwell (see `docs/references.md`).
 - Jammers: spot noise, one way. The receive-side system loss is not applied to the jamming.
-- The scheduler is a fixed frame layout, not a priority queue, and time is the sum of dwell lengths.
+- The scheduler uses a fixed frame layout (search segment, then revisits) rather than a general priority queue. Revisits are every frame or adaptive. Time is the sum of the dwell lengths.

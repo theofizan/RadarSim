@@ -74,6 +74,44 @@ function testTrackDwellMaintainsTrack(tc)
     tc.verifyFalse(hit);
 end
 
+function testImmFollowsManoeuvre(tc)
+    % 250 m/s target flying straight for 4 s, then a 6 g turn: the low-q CV filter loses it
+    % (gate misses), the IMM switches to its manoeuvre model and keeps every update
+    rng(8);
+    dt = 0.1;
+    t = 0:dt:12;
+    v = 250; w = 6*9.81/v; % turn rate (rad/s)
+    hdg = pi + (t > 4) .* (t - 4) * w;          % heading measured from +x, starts flying -x
+    vel = v * [cos(hdg); sin(hdg)];
+    pos = [0; 15e3] + cumsum([[0; 0], vel(:,1:end-1) * dt], 2);
+    misses = struct();
+    for filt = {'cv', 'imm'}
+        p = config.set(tc.TestData.p, 'track.filter', filt{1}, 'track.q', 3, 'track.init_vel_sigma', 300);
+        tm = tracker.TrackManager(p, tc.TestData.hw);
+        for k = 1:3 % confirm with the first three points
+            [R, az] = util.xy2polar(pos(:,k));
+            tm.searchUpdate(det(R, az, 0, 1e4, t(k)), az);
+        end
+        id = tm.confirmedIds();
+        n_miss = 0;
+        for k = 4:numel(t)
+            [R, az] = util.xy2polar(pos(:,k) + 5*randn(2, 1));
+            if isempty(tm.confirmedIds()), break; end
+            n_miss = n_miss + ~tm.trackDwellUpdate(id, det(R, az, 0, 1e4, t(k)));
+        end
+        misses.(filt{1}) = n_miss;
+        if strcmp(filt{1}, 'imm')
+            h = tm.tracks(1).hist;
+            p_straight = mean(h(h(:,1) > 2 & h(:,1) < 3.9, 7));
+            p_turn = max(h(h(:,1) > 4 & h(:,1) < 8, 7));
+            tc.verifyLessThan(p_straight, 0.2);             % quiet model on the straight leg
+            tc.verifyGreaterThan(p_turn, 3*p_straight);     % manoeuvre model takes over in the turn
+        end
+    end
+    tc.verifyEqual(misses.imm, 0);
+    tc.verifyGreaterThan(misses.cv, 0);
+end
+
 function d = det(R, az, vel, snr, t)
     d = sigproc.emptyDetections();
     d(1).R = R; d(1).az = az; d(1).vel = vel; d(1).snr = snr; d(1).t = t;

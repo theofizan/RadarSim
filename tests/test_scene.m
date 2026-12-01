@@ -107,6 +107,19 @@ function testSeaClutterPowerMatchesModel(tc)
     end
 end
 
+function testSecondTimeAroundEcho(tc)
+    % a target 5 km past R_max shows up at 5 km, from the second pulse of the dwell on
+    hw = tc.TestData.hw;
+    wf = tc.TestData.wf;
+    R = wf.R_max + 5e3;
+    scn = scenarios.normalize(struct('targets', scene.target('range', R, 'az', 0, 'rcs', 1e3)));
+    world = scene.Scene(tc.TestData.p, scn, hw);
+    cube = world.transmitReceive(dwell(0, wf), wf, struct('thermal', false));
+    tc.verifyEqual(max(abs(cube.sum(1,:))), 0);
+    [~, i] = max(abs(sigproc.pulseCompress(cube.sum(2,:), wf)));
+    tc.verifyEqual((i - 1) * wf.dR, R - wf.R_max, 'AbsTol', 2*wf.dR);
+end
+
 function d = dwell(az, wf)
     d = struct('id', 1, 'type', 'search', 'az', az, 't0', 0, 'mode', wf.name, 'freq_offset', 0, ...
         'track_id', NaN, 'duration', wf.duration);

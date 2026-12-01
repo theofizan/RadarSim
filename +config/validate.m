@@ -5,6 +5,8 @@ function validate(p, scn)
     mustBeOneOf(p.proc.mti, {'none', '2pulse', '3pulse'}, 'proc.mti');
     mustBeOneOf(p.proc.cfar.type, {'CA', 'GOCA', 'SOCA', 'OS'}, 'proc.cfar.type');
     mustBeOneOf(p.env.sigma0_model, {'NRL', 'GIT'}, 'env.sigma0_model');
+    mustBeOneOf(p.sched.revisit, {'frame', 'adaptive'}, 'sched.revisit');
+    mustBeOneOf(p.track.filter, {'cv', 'imm'}, 'track.filter');
     if ~isempty(p.env.sea_state) && ~(isscalar(p.env.sea_state) && any(p.env.sea_state == 0:6))
         error('config:invalid', 'env.sea_state must be an integer 0-6 or [] (no clutter).');
     end

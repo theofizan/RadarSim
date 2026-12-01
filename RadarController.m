@@ -12,9 +12,10 @@ classdef RadarController < handle
 %   [frame, t] = ctrl.runFrame(frontEnd, t)
 %
 %   One frame: a search segment (beams_per_segment beams, detections merged across beams,
-%   then used to start/confirm tracks), one revisit dwell per confirmed track at its
-%   predicted azimuth, a home-on-jam dwell if enabled and a jammer is being tracked, and
-%   finally deletion of tracks with too many misses.
+%   then used to start/confirm tracks), revisit dwells for confirmed tracks at their
+%   predicted azimuths (every track, or only those due with sched.revisit = 'adaptive'),
+%   a home-on-jam dwell if enabled and a jammer is being tracked, and finally deletion of
+%   tracks with too many misses.
 %
 %   frame (struct)
 %     t0, t1        frame start/end time (s)
@@ -84,7 +85,13 @@ classdef RadarController < handle
 
             % track revisits
             [ids, t_last] = obj.tm.confirmedIds();
-            for id = obj.sched.selectRevisits(ids, t_last)
+            sig_bw = zeros(size(ids));
+            for i = 1:numel(ids)
+                % predicted cross-range uncertainty as a fraction of the beamwidth
+                [~, ~, R, P] = obj.tm.predict(ids(i), t);
+                sig_bw(i) = sqrt(max(eig(P([1 3],[1 3])))) / max(R, 1) * 180/pi / obj.hw.beamwidth;
+            end
+            for id = obj.sched.selectRevisits(ids, t - t_last, sig_bw)
                 [~, az] = obj.tm.predict(id, t);
                 if ~obj.sched.canPoint(az)
                     obj.tm.miss(id);

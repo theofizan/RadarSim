@@ -4,7 +4,8 @@ function [hit, opp, nfalse] = scoreDwell(dets, tr, beam_az, wf, hw)
 %           instrumented range (past the blind zone and the CFAR edge, short of R_max - 1 km)
 %   hit(k)  ... and a detection matched it (within 75 m and 10 m/s, velocity aliased into
 %           the waveform's unambiguous interval)
-%   nfalse  detections that match no target
+%   nfalse  detections that match no target (a target beyond R_max seen at its folded
+%           range is not counted as false)
     n = numel(tr.alive);
     hit = zeros(1, n);
     opp = zeros(1, n);
@@ -20,7 +21,7 @@ function [hit, opp, nfalse] = scoreDwell(dets, tr, beam_az, wf, hw)
         vc = mod(vc + vu, 2*vu) - vu;
         dv = abs([dets.vel] - vc);
         dv = min(dv, 2*vu - dv);
-        match = abs([dets.R] - R) < 75 & dv < 10;
+        match = abs([dets.R] - mod(R, wf.R_max)) < 75 & dv < 10;
         used = used | match;
         if abs(az - beam_az) <= hw.beamwidth/2 && R > (wf.num_tx + 30)*wf.dR && R < wf.R_max - 1e3
             opp(k) = 1;
