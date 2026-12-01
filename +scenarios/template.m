@@ -28,5 +28,5 @@ scn.params.sim.duration = 15;
 scn.params.env.sea_state = [];          % no sea clutter
 scn.params.proc.cfar.type = 'CA';
 % a different waveform for track dwells:
-% scn.params.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 6e3, 'pulses', 32);
+% scn.params.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 4.5e3, 'pulses', 32);
 end

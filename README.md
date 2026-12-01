@@ -113,7 +113,7 @@ A new waveform mode is added and assigned like this:
 
 ```matlab
 scn = scenarios.baseline();
-scn.params.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 6e3, 'pulses', 32);
+scn.params.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 4.5e3, 'pulses', 32);
 runScenario(scn);
 ```
 

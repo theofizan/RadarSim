@@ -89,7 +89,7 @@ b = runScenario('soj', 'sim.live_plot', false);
 viz.waveforms()                                   % the four pulse types
 scn = scenarios.baseline();
 scn.params.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, ...
-    'PRF', 6e3, 'pulses', 32);                    % a finer-resolution track mode
+    'PRF', 4.5e3, 'pulses', 32);                  % finer range resolution for track dwells
 res = runScenario(scn);
 ```
 

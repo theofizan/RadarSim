@@ -59,7 +59,7 @@ end
 
 function testManagerAssignsModes(tc)
     p = config.defaults();
-    p.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 6e3);
+    p.waveform.modes.track = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 4.5e3);
     wfm = waveform.WaveformManager(p, config.derive(p));
     tc.verifyEqual(wfm.forDwell('track').type, 'LFM');
     tc.verifyEqual(wfm.forDwell('search').type, 'LFM+phase');
