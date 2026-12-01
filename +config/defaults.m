@@ -1,0 +1,116 @@
+function p = defaults()
+%DEFAULTS Every tunable parameter of the radar and the simulation, with its default.
+%   p = config.defaults() returns a nested struct. Scenarios override parts of it
+%   (see +scenarios/template.m), and runScenario takes 'section.field', value pairs
+%   on top of that, e.g. runScenario('baseline', 'proc.cfar.type', 'OS').
+%
+%   Sections
+%     radar     hardware: RF, antenna, receiver, link budget, platform
+%     waveform  waveform modes (pulse + PRF + pulses per dwell) and which dwell uses which
+%     proc      signal processor: MTI, Doppler, CFAR, sidelobe blanking, beam merge
+%     sched     scheduler: search raster, frame layout, track revisit limits
+%     track     track manager: Kalman filter, gating, confirmation and deletion
+%     eccm      electronic counter-countermeasures
+%     env       environment: sea surface and propagation
+%     sim       run control: duration, seed, plotting, diagnostics
+%
+%   Coordinates: radar at the origin, x east, y north (boresight), azimuth in degrees
+%   measured from +y toward +x. Velocities in m/s, closing velocity positive inbound.
+
+%% Radar hardware
+p.radar.fc = 3e9;                 % carrier frequency (Hz)
+p.radar.fs = 12.5e6;              % complex ADC sample rate (Hz), also the receiver noise bandwidth
+p.radar.Pt = 400;                 % peak transmit power (W)
+p.radar.G_dB = 34;                % antenna gain, mainlobe peak (dB)
+p.radar.NF_dB = 3;                % receiver noise figure (dB)
+p.radar.loss_dB = 4;              % two-way system losses (dB)
+p.radar.snr_override_dB = [];     % [] = use the link budget above; a number forces the single
+                                  % pulse SNR per sample for 1 m^2 at 20 km (dB)
+p.radar.height = 20;              % antenna height above the sea (m), ~20 ship mast, ~3000 aircraft
+p.radar.pol = 'HH';               % polarization, 'HH' or 'VV'
+
+% antenna: Gaussian mainlobe with a flat sidelobe floor, amplitude comparison monopulse in azimuth
+p.radar.beamwidth = 3;            % 3 dB azimuth beamwidth (deg)
+p.radar.sidelobe_dB = -30;        % one-way sidelobe level (dB below peak)
+p.radar.km = 1.6;                 % monopulse slope (difference/sum per beamwidth)
+p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceller
+p.radar.aux_gain_dB = -20;        % auxiliary gain relative to the mainlobe peak (one-way)
+
+%% Waveform modes
+% A mode is everything that defines one dwell's transmission: pulse type, length, bandwidth,
+% PRF and number of pulses. Add modes with waveform.mode(...), then point a dwell type at one
+% with p.waveform.assign. Pulse types:
+%   'LFM'          linear FM chirp (Hamming taper on receive by default)
+%   'phase'        polyphase/binary code, phase_code 'P4' or 'Barker13'
+%   'LFM+phase'    num_chips LFM sub-chirps with P4 stepped phase between them
+%   'stepped LFM'  sweeps 0 -> step*f for each entry of step_mult, f = B / max(step_mult)
+p.waveform.modes.search = waveform.mode('type', 'LFM+phase', 'tau', 20e-6, 'B', 5e6, ...
+    'PRF', 5e3, 'pulses', 32, 'num_chips', 16);
+p.waveform.modes.track = waveform.mode('type', 'LFM+phase', 'tau', 20e-6, 'B', 5e6, ...
+    'PRF', 5e3, 'pulses', 32, 'num_chips', 16);
+p.waveform.assign.search = 'search';   % mode used by search dwells
+p.waveform.assign.track = 'track';     % mode used by track revisit dwells
+p.waveform.assign.hoj = 'track';       % mode used by home-on-jam dwells
+
+%% Signal processor
+p.proc.mti = 'none';              % 'none', '2pulse' or '3pulse' canceller before the Doppler FFT
+p.proc.notch_v = 0;               % no detections within +/- this closing velocity (m/s), 0 = off
+p.proc.cfar.type = 'CA';          % 'CA', 'GOCA', 'SOCA' or 'OS'
+p.proc.cfar.pfa = 1e-6;           % design false alarm probability per cell
+p.proc.cfar.guard = [2 1];        % guard cells [range doppler] each side of the cell under test
+p.proc.cfar.ref = [8 2];          % reference cells [range doppler] each side
+p.proc.cfar.os_rank = 0.75;       % OS-CFAR: k-th smallest = os_rank x reference cells
+p.proc.doppler_sidelobe_dB = -40; % Doppler sidelobe level of the Hamming window, for the blanker
+p.proc.blank_margin_dB = 6;       % margin over the expected sidelobe level before blanking
+p.proc.merge.range_bins = 2;      % same target in neighbouring beams: within this many range bins,
+p.proc.merge.vel = 10;            %   this closing velocity (m/s)
+p.proc.merge.beamwidths = 1.5;    %   and this many beamwidths in azimuth
+
+%% Scheduler
+p.sched.search_sector = [-45 45]; % search azimuth limits (deg)
+p.sched.beam_spacing = [];        % search beam spacing (deg), [] = one beamwidth
+p.sched.beams_per_segment = 8;    % search beams between each round of track dwells
+p.sched.max_track_az = 60;        % no track dwells beyond this azimuth (deg)
+p.sched.max_track_dwells = Inf;   % track dwells per frame; with more confirmed tracks than this,
+                                  % the ones updated longest ago go first
+
+%% Track manager
+p.track.q = 3;                    % white acceleration noise of the constant velocity model (m/s^2)
+p.track.sigma_R = 10;             % range measurement accuracy (m)
+p.track.min_sigma_az = 0.02;      % floor on the monopulse angle accuracy (deg)
+p.track.gate = 13.8;              % chi-square gate, 2 dof (13.8 = 99.9%)
+p.track.confirm_hits = 3;         % hits to confirm a tentative track
+p.track.max_miss_tentative = 2;   % misses that delete a tentative track
+p.track.max_miss_confirmed = 3;   % consecutive misses that delete a confirmed track
+p.track.doppler_init = true;      % start tracks with the Doppler radial velocity (turn off when
+                                  % targets can exceed the unambiguous velocity)
+p.track.init_vel_sigma = 50;      % initial velocity uncertainty per axis (m/s)
+
+%% ECCM
+p.eccm.agile_channels = 1;        % > 1: hop the carrier each dwell over this many channels
+p.eccm.agile_step = 10e6;         % agile channel spacing (Hz)
+p.eccm.slc = false;               % sidelobe canceller (turns on radar.aux_channel)
+p.eccm.hoj = false;               % home-on-jam: angle-only track on the jam strobe
+p.eccm.hoj_thr_dB = 10;           % noise floor rise that counts as a jammed beam
+p.eccm.hoj_contrast_dB = 6;       % strobe must also be this far above the scan median
+p.eccm.hoj_sigma = 0.2;           % jam strobe bearing accuracy (deg)
+p.eccm.hoj_q = 0.1;               % angle track acceleration noise (deg/s^2)
+p.eccm.hoj_max_miss = 5;          % misses that drop the angle track
+
+%% Environment
+p.env.sea_state = [];             % Douglas sea state 0-6, [] = no sea clutter
+p.env.sigma0_model = 'NRL';       % 'NRL' (0.1-60 deg grazing) or 'GIT' (0.1-10 deg grazing)
+p.env.wind_az = 0;                % azimuth the wind and swell come from (deg)
+p.env.multipath = false;          % four-ray sea surface lobing on targets (uses target altitude)
+
+%% Run control
+p.sim.duration = 15;              % simulated time (s)
+p.sim.seed = 1;                   % random seed ([] leaves the generator alone)
+p.sim.live_plot = true;           % update a PPI display every frame
+p.sim.make_plots = true;          % result figures at the end
+p.sim.verbose = true;             % print the setup and results
+p.sim.clutter_diag = false;       % clutter-only dwells: CNR and amplitude statistics vs the model
+p.sim.diag_az = -35;              % beam for the diagnostic range-Doppler map (deg)
+p.sim.pfa_test_dwells = 0;        % > 0: no-target dwells to measure each CFAR type's Pfa
+p.sim.pfa_test_cfar = {'CA', 'GOCA', 'SOCA', 'OS'};
+end

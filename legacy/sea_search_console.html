@@ -1,0 +1,1027 @@
+<title>Sea Search Console</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an operator console. Scope on the left, the current beam's range-Doppler and A-scope on the right,
+   controls and the target table below. The scope face is a fixed dark instrument in both themes. */
+:root {
+  --bg: #e9edf0;
+  --panel: #f7f9fa;
+  --panel-2: #dfe5ea;
+  --line: #c4ced6;
+  --fg: #16212a;
+  --muted: #566673;
+  --accent: #a35a00;
+  --accent-soft: #f3dfc2;
+  --track: #0b6e8c;
+  --jam: #c23a2c;
+  --ok: #217a4b;
+  --scope: #071015;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1418; --panel: #131c22; --panel-2: #1a252d; --line: #26343e; --fg: #d6dee3; --muted: #8798a5;
+    --accent: #ffb547; --accent-soft: #3a2a12; --track: #8fe0ff; --jam: #ff6d5c; --ok: #6fd39a; --scope: #071015;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1418; --panel: #131c22; --panel-2: #1a252d; --line: #26343e; --fg: #d6dee3; --muted: #8798a5;
+  --accent: #ffb547; --accent-soft: #3a2a12; --track: #8fe0ff; --jam: #ff6d5c; --ok: #6fd39a; --scope: #071015;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px;
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: 0.02em; margin: 0; text-transform: uppercase; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); margin: 2px 0 0; max-width: 70ch; }
+.clock { font-family: var(--font-mono); font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.clock b { color: var(--fg); font-weight: 500; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }
+@media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0; }
+.label { font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; }
+.label em { font-style: normal; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.scope-box { position: relative; width: 100%; aspect-ratio: 900 / 640; background: var(--scope); border-radius: 4px; overflow: hidden; }
+.scope-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ovl { cursor: crosshair; }
+.scope-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.side { display: grid; gap: 14px; align-content: start; }
+.side canvas { width: 100%; display: block; background: var(--scope); border-radius: 4px; }
+button, .seg label {
+  font: 500 13px var(--font-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 5px 10px; cursor: pointer;
+}
+button:hover, .seg label:hover { border-color: var(--accent); }
+button:focus-visible, .seg input:focus-visible + span, input[type=range]:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg label { padding: 0; display: inline-flex; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { padding: 4px 9px; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.seg input:checked + span { background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.ctl { display: grid; gap: 4px; margin-bottom: 10px; }
+.ctl:last-child { margin-bottom: 0; }
+.ctl > .name { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.ctl > .name output { font-family: var(--font-mono); color: var(--fg); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; font-size: 12px; }
+.readout div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 2px; }
+.readout span { color: var(--muted); }
+.readout b { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; color: var(--muted); padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+.pill { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-family: var(--font-body); font-weight: 600; }
+.pill.ok { color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.pill.no { color: var(--jam); box-shadow: inset 0 0 0 1px var(--jam); }
+.pill.tent { color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.bar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; min-width: 60px; }
+.bar i { display: block; height: 100%; background: var(--track); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.stat { border-left: 3px solid var(--line); padding: 2px 10px; }
+.stat.warn { border-left-color: var(--jam); }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-family: var(--font-display); font-weight: 600; }
+.stat .v { font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+.notes { color: var(--muted); font-size: 13px; max-width: 95ch; }
+.notes p { margin: 0 0 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border-radius: 2px; }
+.bottom { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .bottom { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sea Search <span>Console</span></h1>
+      <p class="sub">S-band pulse-Doppler sector search from a 20 m mast, run live in the browser with the same parameters as <code>radar_sim.m</code>: 3 GHz, 5 MHz, 5 kHz PRF, 32-pulse dwells, 3° beams over ±45°.</p>
+    </div>
+    <div class="clock" aria-live="off">
+      <div>T+ <b id="clk">00:00</b></div>
+      <div>Scan <b id="scn">0</b></div>
+      <div>Beam <b id="baz">-45°</b></div>
+      <div>Ch <b id="chn">1</b></div>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="panel">
+      <div class="label">PPI, raw video after Doppler processing <em id="scopeNote">click the scope to add a target</em></div>
+      <div class="scope-box">
+        <canvas id="ppi" width="900" height="640"></canvas>
+        <canvas id="ovl" width="900" height="640" aria-label="Radar scope. Click to add a target."></canvas>
+      </div>
+      <div class="scope-bar">
+        <button id="bPause" aria-pressed="false">Pause</button>
+        <button id="bTruth" aria-pressed="true">Truth</button>
+        <button id="bDets" aria-pressed="true">Detections</button>
+        <button id="bReset">Reset tracks</button>
+        <button id="bClear">Remove added targets</button>
+        <div class="legend">
+          <span><i style="background:#ffb547"></i>video</span>
+          <span><i style="background:#8fe0ff"></i>confirmed track</span>
+          <span><i style="background:#ff6d5c"></i>jammer / HOJ bearing</span>
+          <span><i style="background:#ffffff;opacity:.6"></i>truth</span>
+        </div>
+      </div>
+      <div class="label" style="margin-top:16px">Scenarios</div>
+      <div class="presets" id="presets"></div>
+      <p class="hint" id="presetHint">Each scenario sets the controls below and clears the tracks.</p>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="label">Range-Doppler, current beam <em id="rdNote"></em></div>
+        <canvas id="rd" width="320" height="280"></canvas>
+      </section>
+      <section class="panel">
+        <div class="label">A-scope <em>peak over Doppler vs CFAR threshold</em></div>
+        <canvas id="asc" width="320" height="170"></canvas>
+      </section>
+      <section class="panel">
+        <div class="label">Noise floor by beam <em>last scan</em></div>
+        <canvas id="flr" width="320" height="110"></canvas>
+      </section>
+    </aside>
+  </div>
+
+  <section class="controls">
+    <div class="panel">
+      <div class="label">Sea</div>
+      <div class="ctl"><div class="name">Douglas sea state</div><div class="seg" id="sSea"></div></div>
+      <div class="ctl"><div class="name">Polarization and σ° model</div>
+        <div class="seg" id="sPol"></div><div class="seg" id="sModel"></div></div>
+      <div class="ctl"><div class="name">Radar height <output id="oH">20 m</output></div><input type="range" id="rH" min="5" max="60" step="1" value="20"></div>
+      <div class="ctl"><div class="name">Wind from <output id="oW">0°</output></div><input type="range" id="rW" min="-180" max="180" step="15" value="0"></div>
+      <div class="readout" id="seaRead"></div>
+    </div>
+    <div class="panel">
+      <div class="label">Signal processing</div>
+      <div class="ctl"><div class="name">CFAR</div><div class="seg" id="sCfar"></div></div>
+      <div class="ctl"><div class="name">Design P<sub>fa</sub></div><div class="seg" id="sPfa"></div></div>
+      <div class="ctl"><div class="name">MTI canceller</div><div class="seg" id="sMti"></div></div>
+      <div class="ctl"><div class="name">Zero-Doppler notch <output id="oN">off</output></div><input type="range" id="rN" min="0" max="12" step="1" value="0"></div>
+      <p class="hint">32 range cells per CFAR window (16 each side, 2 guard). OS uses the 24th of 32.</p>
+    </div>
+    <div class="panel">
+      <div class="label">Jammer</div>
+      <div class="ctl"><div class="name">Type</div><div class="seg" id="sJam"></div></div>
+      <div class="ctl"><div class="name">J/N at 20 km, mainlobe <output id="oJ">40 dB</output></div><input type="range" id="rJ" min="0" max="70" step="5" value="40"></div>
+      <p class="hint">SSJ rides on T2. SOJ orbits at 45 km on 0°, past the top of the scope. 5 MHz spot noise on the radar's home channel.</p>
+      <div class="readout" id="jamRead"></div>
+    </div>
+    <div class="panel">
+      <div class="label">ECCM</div>
+      <div class="ctl"><div class="name">Frequency agility, channels</div><div class="seg" id="sAg"></div></div>
+      <label class="check"><input type="checkbox" id="cSlc"> Sidelobe canceller (aux omni channel)</label>
+      <label class="check"><input type="checkbox" id="cHoj"> Home-on-jam angle track</label>
+      <div class="ctl" style="margin-top:10px"><div class="name">Time warp <output id="oT">×5</output></div><input type="range" id="rT" min="1" max="20" step="1" value="5"></div>
+      <p class="hint">The beam steps at a watchable rate. Time warp sets how much target motion each scan covers.</p>
+    </div>
+  </section>
+
+  <div class="bottom">
+    <section class="panel">
+      <div class="label">Targets and tracker</div>
+      <div class="stats" id="stats"></div>
+      <div class="tbl-wrap"><table id="tgtTbl"></table></div>
+    </section>
+    <section class="panel notes">
+      <div class="label">What the console models</div>
+      <p><b>Clutter.</b> NRL (Gregers-Hansen and Mital) or GIT σ° on a 4/3 earth, cut off at the radar horizon. Each 30 m cell has a gamma texture with Ward's K shape ν, taken from a moving field of wave groups so the spikes drift across beams and scans. The speckle is complex Gaussian. The Gaussian Doppler spectrum (σ<sub>v</sub> = 0.101 U, drift toward the radar upwind) is passed through the Hamming window.</p>
+      <p><b>Targets.</b> Swerling 1 point targets with the sim's link budget: −5 dB per pulse per sample for 1 m² at 20 km, plus τB = 20 dB pulse compression and 15 dB coherent gain. The pulse eclipses the first 3 km. Azimuth comes from monopulse with σ = θ₃ / (k<sub>m</sub>√(2·SNR)).</p>
+      <p><b>Jamming.</b> Noise added to the floor through a Gaussian beam with −30 dB sidelobes. SSJ power falls as 1/R² and echoes as 1/R⁴. The canceller removes 25 dB of jamming outside the mainlobe. Home-on-jam acquires the jammer from a quadratic fit to the strobe peak. After that, it listens each scan with a passive monopulse dwell on the jammer's channel and tracks the bearing with an angle-only Kalman filter.</p>
+      <p><b>Simplified compared with the MATLAB sim:</b> it uses cell powers instead of I/Q samples, so there are no range sidelobes or multipath. The scan is search only, with no track dwells. MTI is applied as its frequency response.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------------- radar constants (radar_sim.m) ----------------
+const C0 = 3e8, FC = 3e9, LAM = C0 / FC, BWID = 5e6, PRF = 5e3, PRI = 1 / PRF, M = 32;
+const DR = C0 / (2 * BWID);           // 30 m resolution cell
+const NR = 1000;                      // 30 km unambiguous range
+const RMAX = NR * DR;
+const ECL = Math.ceil(3000 / DR);     // 20 us pulse eclipses 3 km
+const BW = 3, SL = 1e-3, KM = 1.6;
+const SNR_REF = Math.pow(10, -0.5), R_REF = 20e3, GPC = 100;
+const HAM = Array.from({ length: M }, (_, n) => 0.54 - 0.46 * Math.cos(2 * Math.PI * n / (M - 1)));
+const LWIN = Math.pow(HAM.reduce((a, b) => a + b, 0), 2) / (M * HAM.reduce((a, b) => a + b * b, 0));
+const SNR1 = SNR_REF * GPC * M * LWIN; // integrated SNR, 1 m^2 at 20 km
+const BEAMS = []; for (let a = -45; a <= 45; a += BW) BEAMS.push(a);
+const NB = BEAMS.length;
+const DV = LAM / (2 * M * PRI);       // 7.81 m/s per bin
+const VK = Array.from({ length: M }, (_, k) => (k - M / 2) * DV);
+const NDISP = 500;                    // display range bins (60 m)
+const AE = 4 / 3 * 6371e3, G0 = 9.81;
+const CFAR_N = 16, CFAR_G = 2;
+const BEAM_RATE = 20;                 // beams per wall second
+
+// ---------------- state ----------------
+const S = {
+  sea: 3, pol: "HH", model: "NRL", h: 20, windAz: 0,
+  cfar: "CA", pfaExp: 6, mti: "3-pulse", notch: 5,
+  jam: "off", jnr: 40, agile: 1, slc: false, hoj: false,
+  warp: 5, paused: false, truth: true, dets: true
+};
+
+// ---------------- maths helpers ----------------
+let spare = null;
+function randn() {
+  if (spare !== null) { const s = spare; spare = null; return s; }
+  const u = Math.random() || 1e-12, v = Math.random(), r = Math.sqrt(-2 * Math.log(u));
+  spare = r * Math.sin(2 * Math.PI * v); return r * Math.cos(2 * Math.PI * v);
+}
+const db = x => 10 * Math.log10(Math.max(x, 1e-30));
+const sind = a => Math.sin(a * Math.PI / 180), cosd = a => Math.cos(a * Math.PI / 180);
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 +
+    t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+function gln(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015; for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+// log of regularized P(a,x) and Q(a,x)
+function lnPQ(a, x) {
+  const pre = -x + a * Math.log(x) - gln(a);
+  if (x < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 0; n < 1000; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-13) break; }
+    const lp = pre + Math.log(sum); return [lp, Math.log1p(-Math.exp(lp))];
+  }
+  let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+  for (let i = 1; i < 1000; i++) {
+    const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-13) break;
+  }
+  const lq = pre + Math.log(h); return [Math.log1p(-Math.exp(lq)), lq];
+}
+// unit-mean gamma(nu) quantile at Gaussian level z, tabulated as log values
+const NU_G = 31, Z_G = 201, Z_LO = -5, Z_HI = 5;
+const GTAB = new Float32Array(NU_G * Z_G);
+(function buildGammaTable() {
+  for (let i = 0; i < NU_G; i++) {
+    const nu = Math.pow(10, -1 + 3 * i / (NU_G - 1));
+    for (let j = 0; j < Z_G; j++) {
+      const z = Z_LO + (Z_HI - Z_LO) * j / (Z_G - 1);
+      const lt = Math.log(0.5 * erfc(Math.abs(z) / Math.SQRT2)); // log tail prob
+      let lo = -700, hi = Math.log(nu + 60 + 20 * Math.sqrt(nu));
+      for (let it = 0; it < 70; it++) {
+        const mid = 0.5 * (lo + hi), pq = lnPQ(nu, Math.exp(mid));
+        if (z <= 0) { if (pq[0] > lt) hi = mid; else lo = mid; }
+        else { if (pq[1] < lt) hi = mid; else lo = mid; }
+      }
+      GTAB[i * Z_G + j] = 0.5 * (lo + hi) - Math.log(nu);
+    }
+  }
+})();
+function gammaTex(nu, z) {
+  let fi = (Math.log10(nu) + 1) / 3 * (NU_G - 1); fi = Math.min(Math.max(fi, 0), NU_G - 1.001);
+  let fj = (z - Z_LO) / (Z_HI - Z_LO) * (Z_G - 1); fj = Math.min(Math.max(fj, 0), Z_G - 1.001);
+  const i = fi | 0, j = fj | 0, a = fi - i, b = fj - j;
+  const v = (1 - a) * ((1 - b) * GTAB[i * Z_G + j] + b * GTAB[i * Z_G + j + 1]) + a * ((1 - b) * GTAB[(i + 1) * Z_G + j] + b * GTAB[(i + 1) * Z_G + j + 1]);
+  return Math.exp(v);
+}
+// Hamming Doppler response, power relative to bin centre, delta in bins
+const LEAK_RES = 32, LEAK = new Float64Array(M * LEAK_RES);
+(function () {
+  let w0 = HAM.reduce((a, b) => a + b, 0); w0 *= w0;
+  for (let i = 0; i < M * LEAK_RES; i++) {
+    const d = -M / 2 + i / LEAK_RES; let re = 0, im = 0;
+    for (let n = 0; n < M; n++) { const a = -2 * Math.PI * n * d / M; re += HAM[n] * Math.cos(a); im += HAM[n] * Math.sin(a); }
+    LEAK[i] = (re * re + im * im) / w0;
+  }
+})();
+function leak(d) { d = ((d + M / 2) % M + M) % M - M / 2; return LEAK[Math.min(M * LEAK_RES - 1, Math.round((d + M / 2) * LEAK_RES))]; }
+function mtiGain(v) {
+  if (S.mti === "none") return 1;
+  const s = 2 * Math.sin(Math.PI * 2 * v / LAM * PRI);
+  return S.mti === "2-pulse" ? s * s / 2 : Math.pow(s, 4) / 6;
+}
+const g1 = off => Math.max(Math.exp(-4 * Math.LN2 * Math.pow(off / BW, 2)), SL); // one-way power pattern
+
+// ---------------- environment (recomputed on settings change) ----------------
+const ENV = {};
+function seaSigma0(sea, psi, look) {
+  let dB;
+  if (sea.model === "NRL") {
+    const c = sea.pol === "HH" ? [-73.00, 20.78, 7.351, 25.65, 0.00540] : [-50.79, 25.93, 0.7093, 21.58, 0.00211];
+    const p = Math.min(psi, 60);
+    dB = c[0] + c[1] * Math.log10(sind(p)) + (27.5 + c[2] * p) * Math.log10(FC / 1e9) / (1 + 0.95 * p)
+      + c[3] * Math.pow(sea.ss + 1, 1 / (2 + 0.085 * p + 0.033 * sea.ss)) + c[4] * p * p;
+  } else {
+    const p = Math.min(psi, 10) * Math.PI / 180, q = Math.pow(LAM + 0.015, -0.4);
+    const sphi = (14.4 * LAM + 5.5) * p * sea.hav / LAM, Ai = Math.pow(sphi, 4) / (1 + Math.pow(sphi, 4));
+    const Au = Math.exp(0.2 * cosd(look) * (1 - 2.8 * p) * q), Aw = Math.pow(1.94 * sea.U / (1 + sea.U / 15.4), 1.1 * q);
+    dB = db(3.9e-6 * LAM * Math.pow(p, 0.4) * Ai * Au * Aw);
+    if (sea.pol === "VV") dB += -1.73 * Math.log(sea.hav + 0.015) + 3.76 * Math.log(LAM) + 2.46 * Math.log(p + 1e-4) + 22.2;
+  }
+  return Math.pow(10, dB / 10);
+}
+function grazing(h, R) { const sp = h / R + h * h / (2 * AE * R) - R / (2 * AE); return sp > 0 && R > h ? Math.asin(Math.min(sp, 1)) * 180 / Math.PI : -1; }
+function cellClutter(sea, R, look) {
+  const psi = grazing(sea.h, R); if (psi <= 0) return [0, 1];
+  const th = BW * Math.PI / 180, thEff = th * Math.sqrt(Math.PI / (8 * Math.LN2));
+  const area = R * thEff * DR / cosd(Math.min(psi, 80));
+  const cnr = SNR1 * seaSigma0(sea, psi, look) * area * Math.pow(R_REF / R, 4);
+  const Ac = DR * R * th;
+  const lnu = 2 / 3 * Math.log10(Math.min(Math.max(psi, 0.1), 10)) + 5 / 8 * Math.log10(Ac) - sea.kpol - cosd(2 * look) / 3;
+  return [cnr, Math.min(Math.max(Math.pow(10, lnu), 0.1), 100), psi];
+}
+let wavesKey = "";
+function rebuildEnv() {
+  const on = S.sea !== null, ss = on ? S.sea : 0;
+  const U = 3.16 * Math.pow(ss, 0.8), Ud = Math.max(U, 1);
+  const sea = { on, ss, h: S.h, pol: S.pol, model: S.model, U, hav: 0.00452 * Math.pow(U, 2.5),
+    kpol: 1.39 + 0.70 * (S.pol === "HH"), sigv: 0.101 * Ud, v0: (0.15 + 0.10 * (S.pol === "HH")) * Ud };
+  sea.Rhor = Math.sqrt(2 * AE * S.h);
+  sea.lamTex = Math.max(2 * 2 * Math.PI * Ud * Ud / (0.877 * 0.877 * G0), 10 * DR);
+  const key = `${ss}|${S.windAz}`;
+  if (key !== wavesKey || !ENV.waves) {
+    wavesKey = key; const K = 24; ENV.waves = [];
+    for (let i = 0; i < K; i++) {
+      const kk = 2 * Math.PI / sea.lamTex * Math.exp(0.25 * randn()), dir = S.windAz + 180 + 25 * randn();
+      ENV.waves.push({ kx: kk * sind(dir), ky: kk * cosd(dir), w: Math.sqrt(G0 * kk), ph: 2 * Math.PI * Math.random() });
+    }
+  }
+  ENV.sea = sea;
+  ENV.cnr = new Float32Array(NB * NR); ENV.nu = new Float32Array(NB * NR); ENV.cw = new Float32Array(NB * M);
+  for (let b = 0; b < NB; b++) {
+    const look = BEAMS[b] - S.windAz;
+    if (on) for (let r = ECL; r < NR; r++) {
+      let cn = 0, nu = 1;
+      for (let f = 0; f < 3; f++) {        // add range-ambiguous folds out to the horizon
+        const R = (r + 0.5) * DR + f * RMAX; if (R > sea.Rhor) break;
+        const [c, n] = cellClutter(sea, R, look); if (f === 0) nu = n; cn += c;
+      }
+      ENV.cnr[b * NR + r] = cn; ENV.nu[b * NR + r] = nu;
+    }
+    // clutter power per Doppler bin: Gaussian spectrum x MTI response x Hamming leakage
+    const vm = sea.v0 * cosd(look), sv = Math.max(sea.sigv, 0.05);
+    for (let k = 0; k < M; k++) {
+      let acc = 0, wsum = 0;
+      for (let v = vm - 5 * sv; v <= vm + 5 * sv; v += sv / 10) {
+        const w = Math.exp(-0.5 * Math.pow((v - vm) / sv, 2)); wsum += w;
+        acc += w * mtiGain(v) * leak(k - M / 2 - v / DV);
+      }
+      ENV.cw[b * M + k] = acc / wsum;
+    }
+  }
+  ENV.mtiK = VK.map(mtiGain);
+  ENV.skip = VK.map(v => S.notch > 0 && Math.abs(v) < S.notch);
+  ENV.T = cfarT(S.cfar, Math.pow(10, -S.pfaExp));
+  updateReadouts();
+}
+// CFAR multipliers, threshold = T * (window sum, larger half, smaller half or k-th order statistic)
+function bisect(f, lo, hi) { for (let i = 0; i < 200; i++) { const m = Math.sqrt(lo * hi); if (f(m) > 0) lo = m; else hi = m; } return Math.sqrt(lo * hi); }
+function binom(n, k) { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+function cfarT(type, pfa) {
+  const n = CFAR_N, N = 2 * n;
+  if (type === "CA") return Math.pow(pfa, -1 / N) - 1;
+  if (type === "SOCA") return bisect(T => { let s = 0; for (let k = 0; k < n; k++) s += binom(n - 1 + k, k) * Math.pow(2 + T, -(n + k)); return 2 * s - pfa; }, 1e-6, 1e4);
+  if (type === "GOCA") return bisect(T => { let s = 0; for (let k = 0; k < n; k++) s += binom(n - 1 + k, k) * Math.pow(2 + T, -(n + k)); return 2 * Math.pow(1 + T, -n) - 2 * s - pfa; }, 1e-6, 1e4);
+  const kk = Math.round(0.75 * N);
+  return bisect(T => { let p = 1; for (let i = 0; i < kk; i++) p *= (N - i) / (N - i + T); return p - pfa; }, 1e-6, 1e6);
+}
+
+// ---------------- scenario ----------------
+const BASE_TGTS = [ // range m, az deg, vx, vy, rcs, label
+  [14e3, -20, 26, -75, 2], [18e3, 10, 100, 0, 3], [25e3, 30, 20, 35, 5],
+  [9e3, -35, 30, 40, 0.5], [22e3, -5, 10, -110, 1], [7e3, 15, -2.07, -7.73, 10]
+];
+let targets = [];
+function makeTarget(R, az, vx, vy, rcs, added) {
+  return { x: R * sind(az), y: R * cosd(az), vx, vy, rcs, added, id: targets.length + 1, cov: 0, scans: 0, state: "none", snr: 0 };
+}
+function resetTargets() { targets = []; for (const t of BASE_TGTS) targets.push(makeTarget(t[0], t[1], t[2], t[3], t[4], false)); }
+resetTargets();
+const SOJ = { x: 0, y: 45e3 };
+function moveTargets(dt) {
+  for (const t of targets) {
+    t.x += t.vx * dt; t.y += t.vy * dt;
+    const R = Math.hypot(t.x, t.y), az = Math.atan2(t.x, t.y) * 180 / Math.PI;
+    if ((R > 28.5e3 && t.x * t.vx + t.y * t.vy > 0) || (R < 4e3 && t.x * t.vx + t.y * t.vy < 0)) {
+      const ux = t.x / R, uy = t.y / R, d = t.vx * ux + t.vy * uy; t.vx -= 2 * d * ux; t.vy -= 2 * d * uy;
+    }
+    if ((az > 43 && t.vx * cosd(az) - t.vy * sind(az) > 0) || (az < -43 && t.vx * cosd(az) - t.vy * sind(az) < 0)) {
+      const nx = cosd(az), ny = -sind(az), d = t.vx * nx + t.vy * ny; t.vx -= 2 * d * nx; t.vy -= 2 * d * ny;
+    }
+  }
+}
+function jammerPos() {
+  if (S.jam === "SSJ") { const t = targets[1]; return t ? { x: t.x, y: t.y } : null; }
+  if (S.jam === "SOJ") return SOJ;
+  return null;
+}
+
+// ---------------- one dwell ----------------
+const P = new Float32Array(M * NR), THR = new Float32Array(NR), PK = new Float32Array(NR), PKK = new Int8Array(NR);
+const video = new Float32Array(NB * NDISP), vtime = new Float64Array(NB).fill(-1e9);
+const floorDb = new Float32Array(NB), floorLin = new Float32Array(NB).fill(1), passFloor = new Float32Array(NB).fill(1);
+let simT = 0, scan = 0, beamIdx = 0, channel = 0, scanDets = [], lastDets = [], cellsTested = 0, cellsFalse = 0;
+const pfaHist = [];
+function dwell(b) {
+  const az = BEAMS[b], cnr = ENV.cnr, nuA = ENV.nu, cw = ENV.cw, waves = ENV.waves, sea = ENV.sea;
+  channel = Math.floor(Math.random() * S.agile);
+  // jamming floor in noise units after processing
+  let J = 0; const jp = jammerPos();
+  passFloor[b] = 1;
+  if (jp) {
+    const Rj = Math.hypot(jp.x, jp.y), azj = Math.atan2(jp.x, jp.y) * 180 / Math.PI, off = azj - az;
+    const Jb = Math.pow(10, S.jnr / 10) * Math.pow(R_REF / Rj, 2) * g1(off);
+    // home-on-jam listens on the jammer's channel every dwell (no canceller), ~1% estimate noise
+    passFloor[b] = (1 + Jb) * (1 + 0.01 * randn());
+    if (channel === 0) { J = Jb; if (S.slc && Math.abs(off) > 1.5 * BW) J *= Math.pow(10, -2.5); }
+  }
+  const N0 = 1 + J;
+  const rowC = new Float32Array(NR);
+  for (let r = 0; r < NR; r++) {
+    const o = r;
+    if (r < ECL) { for (let k = 0; k < M; k++) P[k * NR + o] = 0; continue; }
+    let c = cnr[b * NR + r];
+    if (c > 1e-3) {
+      const R = (r + 0.5) * DR, x = R * sind(az), y = R * cosd(az);
+      let g = 0; for (const w of waves) g += Math.cos(w.kx * x + w.ky * y - w.w * simT + w.ph);
+      c *= gammaTex(nuA[b * NR + r], g * Math.sqrt(2 / waves.length));
+    } else c = 0;
+    rowC[r] = c;
+    for (let k = 0; k < M; k++) P[k * NR + o] = -(N0 + c * cw[b * M + k]) * Math.log(Math.random() || 1e-12);
+  }
+  // targets, coherent with the background in their range cell
+  const tinfo = [];
+  for (const t of targets) {
+    const R = Math.hypot(t.x, t.y), taz = Math.atan2(t.x, t.y) * 180 / Math.PI, off = taz - az;
+    const gg = Math.pow(g1(off), 2), r = Math.floor(R / DR);
+    if (r < ECL || r >= NR) continue;
+    const vr = -(t.vx * t.x + t.vy * t.y) / R, sw = -Math.log(Math.random() || 1e-12);
+    const Sg = SNR1 * t.rcs * Math.pow(R_REF / R, 4) * gg * sw;
+    if (Math.abs(off) < BW / 2) t.snr = db(SNR1 * t.rcs * Math.pow(R_REF / R, 4));
+    tinfo.push({ t, r, off, taz, gg });
+    const ph = 2 * Math.PI * Math.random(), mt = mtiGain(vr);
+    for (let k = 0; k < M; k++) {
+      const a = Math.sqrt(Sg * leak(k - M / 2 - vr / DV) * mt), bg = Math.sqrt((N0 + rowC[r] * cw[b * M + k]) / 2);
+      const re = a * Math.cos(ph + k) + bg * randn(), im = a * Math.sin(ph + k) + bg * randn();
+      P[k * NR + r] = re * re + im * im;
+    }
+  }
+  // CFAR down range in each Doppler bin
+  const T = ENV.T, n = CFAR_N, G = CFAR_G, type = S.cfar, kos = Math.round(1.5 * n);
+  PK.fill(0); THR.fill(NaN); PKK.fill(-1);
+  const exceed = new Uint8Array(NR), exK = new Int8Array(NR).fill(-1), exP = new Float32Array(NR);
+  const pre = new Float64Array(NR + 1), win = new Float64Array(2 * n);
+  let tested = 0, falseCells = 0;
+  for (let k = 0; k < M; k++) {
+    const o = k * NR;
+    for (let r = 0; r < NR; r++) pre[r + 1] = pre[r] + P[o + r];
+    for (let r = 0; r < NR; r++) if (!ENV.skip[k] && P[o + r] > PK[r]) { PK[r] = P[o + r]; PKK[r] = k; }
+    if (ENV.skip[k]) continue;
+    for (let r = ECL + G + n; r < NR - G - n; r++) {
+      const L = pre[r - G] - pre[r - G - n], Rr = pre[r + G + n + 1] - pre[r + G + 1], x = P[o + r];
+      let thr;
+      if (type === "CA") thr = T * (L + Rr);
+      else if (type === "GOCA") thr = T * Math.max(L, Rr);
+      else if (type === "SOCA") thr = T * Math.min(L, Rr);
+      else {
+        if (x < 2 * (L + Rr) / (2 * n)) { thr = Infinity; }
+        else {
+          for (let i = 0; i < n; i++) { win[i] = P[o + r - G - n + i]; win[n + i] = P[o + r + G + 1 + i]; }
+          thr = T * kth(win, kos - 1);
+        }
+      }
+      tested++;
+      if (PKK[r] === k) THR[r] = thr;
+      if (x > thr) {
+        const near = tinfo.some(q => Math.abs(q.r - r) <= 2 && q.gg > 1e-4);
+        if (!near) falseCells++;
+        if (x > exP[r]) { exP[r] = x; exK[r] = k; exceed[r] = 1; }
+      }
+    }
+  }
+  cellsTested += tested; cellsFalse += falseCells;
+  for (let r = 0; r < NR; r++) if (PKK[r] >= 0 && isNaN(THR[r])) THR[r] = NaN;
+  // cluster exceedances in range, one detection per cluster peak
+  const dets = [];
+  for (let r = 0; r < NR; r++) {
+    if (!exceed[r]) continue;
+    let best = r, e = r;
+    while (e + 1 < NR && (exceed[e + 1] || (e + 2 < NR && exceed[e + 2]))) { e++; if (exceed[e] && exP[e] > exP[best]) best = e; }
+    // noise estimate for the SNR: floor plus clutter in that bin
+    const nf = N0 + rowC[best] * cw[b * M + exK[best]];
+    const snr = exP[best] / nf;
+    const tq = tinfo.filter(q => Math.abs(q.r - best) <= 2 && q.gg > 1e-4).sort((a, c) => c.gg - a.gg)[0];
+    let maz;
+    if (tq && Math.abs(tq.off) < BW) maz = tq.taz + randn() * BW / (KM * Math.sqrt(2 * Math.max(snr, 1)));
+    else maz = az + (Math.random() - 0.5) * BW;
+    const R = (best + 0.5) * DR + randn() * 10;
+    dets.push({ R, az: maz, x: R * sind(maz), y: R * cosd(maz), snr, t: simT, b, tid: tq ? tq.t.id : 0, k: exK[best], wall: performance.now() });
+    r = e;
+  }
+  // noise floor from the far range cells (trimmed mean)
+  let fs = 0, fc = 0;
+  for (let k = 0; k < M; k++) for (let r = 800; r < NR; r++) { const v = P[k * NR + r]; if (v < 30 * N0) { fs += v; fc++; } }
+  floorLin[b] = fc ? fs / fc / 0.9999 : 1; floorDb[b] = db(floorLin[b]);
+  // video for the scope: peak over Doppler, 60 m display bins
+  for (let i = 0; i < NDISP; i++) {
+    const m = Math.max(PK[2 * i], PK[2 * i + 1]);
+    const v = (db(m) - 4) / 34;
+    video[b * NDISP + i] = m > 0 ? Math.min(Math.max(v, 0), 1) : 0;
+  }
+  vtime[b] = performance.now();
+  drawRD(b); drawAScope(dets);
+  return dets;
+}
+function kth(a, k) { // in-place quickselect, k-th smallest (0 based)
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const piv = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (a[i] < piv) i++; while (a[j] > piv) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else return a[k];
+  }
+  return a[k];
+}
+
+// ---------------- tracker (CV Kalman, greedy nearest neighbour) ----------------
+let tracks = [], nextId = 1;
+const Q_ACC = 10, GATE = 13.8, MAX_TRK = 120;
+function measCov(d) {
+  const sR = 15, sA = Math.max(BW / (KM * Math.sqrt(2 * Math.max(d.snr, 1))), 0.05) * Math.PI / 180 * d.R;
+  const c = cosd(d.az), s = sind(d.az); // range axis (s, c), cross axis (c, -s)
+  const a = sR * sR, q = sA * sA;
+  return [a * s * s + q * c * c, (a - q) * s * c, (a - q) * s * c, a * c * c + q * s * s];
+}
+function predict(tr, t) {
+  const dt = t - tr.t; if (dt <= 0) return { x: tr.x.slice(), P: tr.P.map(r => r.slice()) };
+  const x = [tr.x[0] + dt * tr.x[2], tr.x[1] + dt * tr.x[3], tr.x[2], tr.x[3]];
+  const F = [[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]];
+  const FP = mul(F, tr.P), Pn = mul(FP, tr_(F));
+  const q3 = Q_ACC * dt * dt * dt / 3, q2 = Q_ACC * dt * dt / 2, q1 = Q_ACC * dt;
+  Pn[0][0] += q3; Pn[1][1] += q3; Pn[0][2] += q2; Pn[2][0] += q2; Pn[1][3] += q2; Pn[3][1] += q2; Pn[2][2] += q1; Pn[3][3] += q1;
+  return { x, P: Pn };
+}
+function mul(A, B) { return A.map(r => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0))); }
+function tr_(A) { return A[0].map((_, j) => A.map(r => r[j])); }
+function scanUpdate() {
+  // merge detections of the same object in neighbouring beams
+  const ds = scanDets.slice().sort((a, b) => b.snr - a.snr), used = new Array(ds.length).fill(false), dets = [];
+  for (let i = 0; i < ds.length; i++) {
+    if (used[i]) continue; dets.push(ds[i]);
+    for (let j = i + 1; j < ds.length; j++) if (!used[j] && Math.abs(ds[j].b - ds[i].b) <= 1 && Math.abs(ds[j].R - ds[i].R) < 90) used[j] = true;
+  }
+  const pairs = [];
+  const preds = tracks.map(tr => {
+    const bi = Math.min(NB - 1, Math.max(0, Math.round((Math.atan2(tr.x[0], tr.x[1]) * 180 / Math.PI + 45) / BW)));
+    return predict(tr, beamTime[bi] ?? simT);
+  });
+  tracks.forEach((tr, i) => {
+    const pr = preds[i];
+    dets.forEach((d, j) => {
+      const Rm = measCov(d), Sx = pr.P[0][0] + Rm[0], Sxy = pr.P[0][1] + Rm[1], Sy = pr.P[1][1] + Rm[3];
+      const det = Sx * Sy - Sxy * Sxy, ex = d.x - pr.x[0], ey = d.y - pr.x[1];
+      const d2 = (Sy * ex * ex - 2 * Sxy * ex * ey + Sx * ey * ey) / det;
+      if (d2 < GATE) pairs.push({ i, j, d2: d2 - (tr.confirmed ? 100 : 0) });
+    });
+  });
+  pairs.sort((a, b) => a.d2 - b.d2);
+  const tUsed = new Set(), dUsed = new Set();
+  for (const p of pairs) {
+    if (tUsed.has(p.i) || dUsed.has(p.j)) continue; tUsed.add(p.i); dUsed.add(p.j);
+    const tr = tracks[p.i], pr = predict(tr, dets[p.j].t), d = dets[p.j], Rm = measCov(d);
+    const Sx = pr.P[0][0] + Rm[0], Sxy = pr.P[0][1] + Rm[1], Syx = pr.P[1][0] + Rm[2], Sy = pr.P[1][1] + Rm[3], det = Sx * Sy - Sxy * Syx;
+    const Si = [[Sy / det, -Sxy / det], [-Syx / det, Sx / det]];
+    const PHt = pr.P.map(r => [r[0], r[1]]), K = PHt.map(r => [r[0] * Si[0][0] + r[1] * Si[1][0], r[0] * Si[0][1] + r[1] * Si[1][1]]);
+    const ex = d.x - pr.x[0], ey = d.y - pr.x[1];
+    tr.x = pr.x.map((v, a) => v + K[a][0] * ex + K[a][1] * ey);
+    tr.P = pr.P.map((r, a) => r.map((v, c) => v - (K[a][0] * pr.P[0][c] + K[a][1] * pr.P[1][c])));
+    tr.t = d.t; tr.hits++; tr.miss = 0; tr.hist.push([tr.x[0], tr.x[1]]); if (tr.hist.length > 10) tr.hist.shift();
+    if (!tr.confirmed && tr.hits >= 3) { tr.confirmed = true; tr.label = nextId++; }
+  }
+  tracks.forEach((tr, i) => { if (!tUsed.has(i)) tr.miss++; tr.age++; });
+  tracks = tracks.filter(tr => tr.confirmed ? tr.miss < 3 : (tr.miss < 2 && !(tr.age >= 4 && tr.hits < 3)));
+  dets.forEach((d, j) => {
+    if (dUsed.has(j) || tracks.length >= MAX_TRK) return;
+    const Rm = measCov(d), V = 150 * 150;
+    tracks.push({ x: [d.x, d.y, 0, 0], P: [[Rm[0], Rm[1], 0, 0], [Rm[2], Rm[3], 0, 0], [0, 0, V, 0], [0, 0, 0, V]], t: d.t,
+      hits: 1, miss: 0, age: 0, confirmed: false, hist: [[d.x, d.y]] });
+  });
+  lastDets = dets;
+  // scoring against truth
+  let real = 0;
+  for (const t of targets) {
+    t.scans++;
+    let best = Infinity, st = "none";
+    for (const tr of tracks) {
+      const pr = predict(tr, simT), e = Math.hypot(pr.x[0] - t.x, pr.x[1] - t.y);
+      if (e < 800 && (tr.confirmed || st === "none")) { if (tr.confirmed) { st = "conf"; best = Math.min(best, e); } else if (st !== "conf") st = "tent"; }
+    }
+    if (st === "conf") t.cov++;
+    t.state = st;
+  }
+  const falseConf = tracks.filter(tr => tr.confirmed && !targets.some(t => { const pr = predict(tr, simT); return Math.hypot(pr.x[0] - t.x, pr.x[1] - t.y) < 800; })).length;
+  real = targets.filter(t => t.state === "conf").length;
+  pfaHist.push([cellsFalse, cellsTested, dets.filter(d => !d.tid).length]); if (pfaHist.length > 10) pfaHist.shift();
+  cellsFalse = 0; cellsTested = 0;
+  hojUpdate();
+  STAT.real = real; STAT.falseConf = falseConf;
+  renderTable();
+}
+const STAT = { real: 0, falseConf: 0 };
+
+// ---------------- home-on-jam ----------------
+const HOJ = { on: false, x: [0, 0], P: [[100, 0], [0, 4]], t: 0, ok: 0, n: 0, last: null };
+function hojUpdate() {
+  if (!S.hoj || S.jam === "off") { HOJ.on = false; return; }
+  const fl = passFloor;
+  let p = 0; for (let b = 1; b < NB; b++) if (fl[b] > fl[p]) p = b;
+  const thr = 10;
+  let meas = null, sig = 1;
+  if (db(fl[p]) > thr) {
+    const ok = b => b >= 0 && b < NB && fl[b] > 2;
+    if (ok(p - 1) && ok(p + 1)) {
+      const L = Math.log(fl[p - 1] - 1), Cc = Math.log(fl[p] - 1), R = Math.log(fl[p + 1] - 1), den = L - 2 * Cc + R;
+      const d = den < 0 ? Math.max(-0.6, Math.min(0.6, 0.5 * (L - R) / den)) : 0;
+      meas = BEAMS[p] + d * BW; sig = 0.25;
+    } else if (ok(p - 1) || ok(p + 1)) { meas = BEAMS[p] + (ok(p + 1) ? 0.5 : -0.5) * BW; sig = 0.9; }
+    else { meas = BEAMS[p]; sig = BW / Math.sqrt(12); }
+  }
+  const dt = simT - HOJ.t; HOJ.t = simT;
+  if (!HOJ.on) { if (meas === null || sig > 0.3) return; HOJ.on = true; HOJ.x = [meas, 0]; HOJ.P = [[sig * sig, 0], [0, 1]]; HOJ.n = 0; HOJ.ok = 0; return; }
+  const q = 0.1, x = [HOJ.x[0] + dt * HOJ.x[1], HOJ.x[1]];
+  const Pp = [[HOJ.P[0][0] + 2 * dt * HOJ.P[0][1] + dt * dt * HOJ.P[1][1] + q * dt ** 3 / 3, HOJ.P[0][1] + dt * HOJ.P[1][1] + q * dt * dt / 2], [0, HOJ.P[1][1] + q * dt]];
+  Pp[1][0] = Pp[0][1];
+  HOJ.n++;
+  // dedicated passive dwell each scan on the predicted bearing, tuned to the jammer's channel:
+  // monopulse on the jamming itself when it is inside the mainlobe, otherwise fall back to the strobe fit
+  const jp = jammerPos();
+  if (jp) {
+    const azj = Math.atan2(jp.x, jp.y) * 180 / Math.PI, off = azj - x[0];
+    const Jin = Math.pow(10, S.jnr / 10) * Math.pow(R_REF / Math.hypot(jp.x, jp.y), 2) * g1(off);
+    if (Math.abs(off) < BW && db(Jin) > thr) {
+      sig = Math.sqrt(0.15 * 0.15 + Math.pow(BW / (KM * Math.sqrt(2 * Jin * 100)), 2));
+      meas = azj + randn() * sig;
+    }
+  }
+  if (meas !== null) {
+    const s = Pp[0][0] + sig * sig, k0 = Pp[0][0] / s, k1 = Pp[1][0] / s, e = meas - x[0];
+    HOJ.x = [x[0] + k0 * e, x[1] + k1 * e];
+    HOJ.P = [[(1 - k0) * Pp[0][0], (1 - k0) * Pp[0][1]], [Pp[1][0] - k1 * Pp[0][0], Pp[1][1] - k1 * Pp[0][1]]];
+    HOJ.ok++;
+  } else { HOJ.x = x; HOJ.P = Pp; }
+  HOJ.truth = jp ? Math.atan2(jp.x, jp.y) * 180 / Math.PI : null;
+  HOJ.err = HOJ.truth === null ? null : HOJ.x[0] - HOJ.truth;
+}
+
+// ---------------- drawing ----------------
+const ppi = document.getElementById("ppi"), pctx = ppi.getContext("2d");
+const ovl = document.getElementById("ovl"), octx = ovl.getContext("2d");
+const W = ppi.width, H = ppi.height, AX = W / 2, AY = H - 22, RPX = 590, SC = RPX / RMAX;
+const toPx = (x, y) => [AX + x * SC, AY - y * SC];
+const img = pctx.createImageData(W, H);
+const pixIdx = [], pixOff = [], pixBeam = [];
+(function () {
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const dx = px - AX, dy = AY - py, R = Math.hypot(dx, dy) / SC, az = Math.atan2(dx, dy) * 180 / Math.PI;
+    const o = (py * W + px) * 4; img.data[o + 3] = 255;
+    img.data[o] = 7; img.data[o + 1] = 16; img.data[o + 2] = 21;
+    if (Math.abs(az) > 46.5 || R >= RMAX) continue;
+    const b = Math.min(NB - 1, Math.round((az + 45) / BW)), i = Math.floor(R / RMAX * NDISP);
+    pixIdx.push(b * NDISP + i); pixOff.push(o); pixBeam.push(b);
+  }
+})();
+const PIX_IDX = Int32Array.from(pixIdx), PIX_OFF = Int32Array.from(pixOff), PIX_B = Int16Array.from(pixBeam);
+const LUT = new Uint8Array(256 * 3);
+for (let i = 0; i < 256; i++) { // amber phosphor: deep teal-black -> amber -> near white
+  const v = i / 255, g = Math.pow(v, 1.15);
+  LUT[i * 3] = Math.min(255, 12 + 300 * g); LUT[i * 3 + 1] = Math.min(255, 22 + 200 * Math.pow(g, 1.3)); LUT[i * 3 + 2] = Math.min(255, 28 + 120 * Math.pow(g, 3.2));
+}
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drawPPI(now) {
+  const dec = new Float32Array(NB);
+  for (let b = 0; b < NB; b++) { const age = (now - vtime[b]) / 1000; dec[b] = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.exp(-age / 0.25); }
+  const d = img.data;
+  for (let i = 0; i < PIX_IDX.length; i++) {
+    const v = video[PIX_IDX[i]] * dec[PIX_B[i]], li = Math.min(255, (v * 255) | 0) * 3, o = PIX_OFF[i];
+    d[o] = LUT[li]; d[o + 1] = LUT[li + 1]; d[o + 2] = LUT[li + 2];
+  }
+  pctx.putImageData(img, 0, 0);
+}
+function drawOverlay(now) {
+  const c = octx; c.clearRect(0, 0, W, H);
+  c.font = "11px 'IBM Plex Mono', monospace"; c.lineWidth = 1;
+  // eclipse zone
+  c.fillStyle = "rgba(7,16,21,0.85)"; c.beginPath(); c.moveTo(AX, AY);
+  c.arc(AX, AY, 3000 * SC, -Math.PI / 2 - 45 * Math.PI / 180, -Math.PI / 2 + 45 * Math.PI / 180); c.closePath(); c.fill();
+  // grid
+  c.strokeStyle = "rgba(150,190,200,0.22)"; c.fillStyle = "rgba(170,200,210,0.7)";
+  for (let rk = 5; rk <= 30; rk += 5) {
+    c.beginPath(); c.arc(AX, AY, rk * 1000 * SC, -Math.PI / 2 - Math.PI / 4, -Math.PI / 2 + Math.PI / 4); c.stroke();
+    const [x, y] = toPx(rk * 1000 * sind(45), rk * 1000 * cosd(45)); c.fillText(rk + " km", x + 4, y + 4);
+  }
+  for (let a = -45; a <= 45; a += 15) {
+    const [x, y] = toPx(RMAX * sind(a), RMAX * cosd(a)); c.beginPath(); c.moveTo(AX, AY); c.lineTo(x, y); c.stroke();
+    c.textAlign = "center"; c.fillText((a > 0 ? "+" : "") + a + "°", x + sind(a) * 14, y - 6); c.textAlign = "left";
+  }
+  // radar horizon
+  if (ENV.sea.on && ENV.sea.Rhor < RMAX) {
+    c.setLineDash([4, 5]); c.strokeStyle = "rgba(255,181,71,0.45)";
+    c.beginPath(); c.arc(AX, AY, ENV.sea.Rhor * SC, -Math.PI / 2 - Math.PI / 4, -Math.PI / 2 + Math.PI / 4); c.stroke(); c.setLineDash([]);
+    const [x, y] = toPx(-ENV.sea.Rhor * sind(45), ENV.sea.Rhor * cosd(45)); c.fillStyle = "rgba(255,181,71,0.75)"; c.textAlign = "right";
+    c.fillText("horizon " + (ENV.sea.Rhor / 1e3).toFixed(1) + " km", x - 4, y + 4); c.textAlign = "left";
+  }
+  c.fillStyle = "rgba(170,200,210,0.55)"; c.fillText("eclipsed < 3 km", AX - 44, AY - 3000 * SC - 6);
+  // beam
+  const ba = BEAMS[beamIdx];
+  c.fillStyle = "rgba(255,200,120,0.07)"; c.beginPath(); c.moveTo(AX, AY);
+  c.arc(AX, AY, RPX, -Math.PI / 2 + (ba - BW / 2) * Math.PI / 180, -Math.PI / 2 + (ba + BW / 2) * Math.PI / 180); c.closePath(); c.fill();
+  // SOJ marker
+  if (S.jam === "SOJ") {
+    const [x, y] = toPx(0, RMAX); c.fillStyle = "#ff6d5c"; c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x - 6, y - 4); c.lineTo(x + 6, y - 4); c.fill();
+    c.fillText("SOJ 45 km", x + 10, y - 6);
+  }
+  // HOJ bearing
+  if (HOJ.on) {
+    const a = HOJ.x[0], s2 = 2 * Math.sqrt(Math.max(HOJ.P[0][0], 1e-6));
+    c.fillStyle = "rgba(255,109,92,0.14)"; c.beginPath(); c.moveTo(AX, AY);
+    c.arc(AX, AY, RPX, -Math.PI / 2 + (a - s2) * Math.PI / 180, -Math.PI / 2 + (a + s2) * Math.PI / 180); c.closePath(); c.fill();
+    c.strokeStyle = "#ff6d5c"; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(AX, AY);
+    const [x, y] = toPx(RMAX * sind(a), RMAX * cosd(a)); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#ff6d5c"; c.fillText("HOJ " + a.toFixed(1) + "°", x + 6, y + 14);
+  }
+  // detections
+  if (S.dets) {
+    for (const d of scanDets.concat(lastDets)) {
+      const age = (now - d.wall) / 1000; if (age > 3.2) continue;
+      const [x, y] = toPx(d.x, d.y); c.fillStyle = `rgba(255,240,215,${Math.max(0, 0.9 - age / 3.5)})`; c.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
+  }
+  // truth
+  if (S.truth) {
+    c.strokeStyle = "rgba(255,255,255,0.55)"; c.fillStyle = "rgba(255,255,255,0.75)";
+    for (const t of targets) {
+      const [x, y] = toPx(t.x, t.y); c.beginPath(); c.arc(x, y, 7, 0, 2 * Math.PI); c.stroke();
+      c.fillText("T" + t.id, x - 22, y - 8);
+      if (S.jam === "SSJ" && t.id === 2) { c.strokeStyle = "#ff6d5c"; c.beginPath(); c.arc(x, y, 11, 0, 2 * Math.PI); c.stroke(); c.strokeStyle = "rgba(255,255,255,0.55)"; }
+    }
+  }
+  // tracks
+  for (const tr of tracks) {
+    const pr = predict(tr, simT), [x, y] = toPx(pr.x[0], pr.x[1]);
+    if (!tr.confirmed) { c.strokeStyle = "rgba(143,224,255,0.45)"; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x + 3, y); c.moveTo(x, y - 3); c.lineTo(x, y + 3); c.stroke(); continue; }
+    c.fillStyle = "rgba(143,224,255,0.4)";
+    for (const h of tr.hist) { const [hx, hy] = toPx(h[0], h[1]); c.fillRect(hx - 1, hy - 1, 2, 2); }
+    c.strokeStyle = "#8fe0ff"; c.lineWidth = 1.5; c.strokeRect(x - 4, y - 4, 8, 8);
+    const [lx, ly] = toPx(pr.x[0] + pr.x[2] * 20, pr.x[1] + pr.x[3] * 20); c.beginPath(); c.moveTo(x, y); c.lineTo(lx, ly); c.stroke(); c.lineWidth = 1;
+    c.fillStyle = "#8fe0ff"; c.fillText(String(tr.label).padStart(3, "0"), x + 7, y + 12);
+  }
+}
+const rd = document.getElementById("rd"), rctx = rd.getContext("2d");
+const rdImg = rctx.createImageData(M, 250), rdCan = document.createElement("canvas"); rdCan.width = M; rdCan.height = 250;
+const RDL = new Uint8Array(256 * 3);
+for (let i = 0; i < 256; i++) { // navy -> teal -> amber -> white
+  const v = i / 255, st = [[8, 16, 28], [18, 70, 92], [40, 140, 140], [255, 180, 70], [255, 245, 225]];
+  const f = v * 4, j = Math.min(3, Math.floor(f)), a = f - j;
+  for (let c = 0; c < 3; c++) RDL[i * 3 + c] = st[j][c] + (st[j + 1][c] - st[j][c]) * a;
+}
+function drawRD(b) {
+  const d = rdImg.data;
+  for (let row = 0; row < 250; row++) for (let k = 0; k < M; k++) {
+    let m = 0; for (let q = 0; q < 4; q++) m = Math.max(m, P[k * NR + row * 4 + q]);
+    const v = m > 0 ? Math.min(1, Math.max(0, db(m) / 50)) : 0, li = (v * 255 | 0) * 3, o = ((249 - row) * M + k) * 4;
+    d[o] = RDL[li]; d[o + 1] = RDL[li + 1]; d[o + 2] = RDL[li + 2]; d[o + 3] = 255;
+  }
+  rdCan.getContext("2d").putImageData(rdImg, 0, 0);
+  const c = rctx, L = 40, T = 8, w = rd.width - L - 8, h = rd.height - T - 28;
+  c.fillStyle = "#071015"; c.fillRect(0, 0, rd.width, rd.height);
+  c.imageSmoothingEnabled = false; c.drawImage(rdCan, L, T, w, h);
+  c.fillStyle = "rgba(170,200,210,0.75)"; c.font = "10px 'IBM Plex Mono', monospace"; c.strokeStyle = "rgba(170,200,210,0.25)";
+  for (let rk = 0; rk <= 30; rk += 10) { const y = T + h * (1 - rk / 30); c.fillText(rk + "km", 2, y + 3); c.beginPath(); c.moveTo(L - 3, y); c.lineTo(L, y); c.stroke(); }
+  c.textAlign = "center";
+  for (const v of [-125, -60, 0, 60, 120]) { const x = L + w * (v / DV + M / 2 + 0.5) / M; c.fillText(v, x, T + h + 13); }
+  c.fillText("closing velocity (m/s)", L + w / 2, T + h + 25); c.textAlign = "left";
+  // notch shading
+  if (S.notch > 0) {
+    c.fillStyle = "rgba(255,109,92,0.18)";
+    ENV.skip.forEach((s, k) => { if (s) c.fillRect(L + w * k / M, T, w / M, h); });
+  }
+  document.getElementById("rdNote").textContent = (BEAMS[b] > 0 ? "+" : "") + BEAMS[b] + "°, 0–50 dB";
+}
+const asc = document.getElementById("asc"), actx = asc.getContext("2d");
+function drawAScope(dets) {
+  const c = actx, L = 30, T = 6, w = asc.width - L - 6, h = asc.height - T - 22;
+  c.fillStyle = "#071015"; c.fillRect(0, 0, asc.width, asc.height);
+  c.font = "10px 'IBM Plex Mono', monospace"; c.fillStyle = "rgba(170,200,210,0.75)"; c.strokeStyle = "rgba(170,200,210,0.18)";
+  for (let v = 0; v <= 60; v += 20) { const y = T + h * (1 - v / 60); c.fillText(v, 4, y + 3); c.beginPath(); c.moveTo(L, y); c.lineTo(L + w, y); c.stroke(); }
+  c.textAlign = "center"; for (let rk = 0; rk <= 30; rk += 10) c.fillText(rk + " km", L + w * rk / 30, T + h + 14); c.textAlign = "left";
+  const yOf = v => T + h * (1 - Math.min(Math.max(v, 0), 60) / 60);
+  const cols = w | 0, vid = new Float32Array(cols), thr = new Float32Array(cols).fill(NaN);
+  for (let r = ECL; r < NR; r++) { const x = Math.floor((r / NR) * cols); vid[x] = Math.max(vid[x], db(PK[r])); if (!isNaN(THR[r]) && isFinite(THR[r])) thr[x] = isNaN(thr[x]) ? db(THR[r]) : Math.min(thr[x], db(THR[r])); }
+  c.strokeStyle = "#ffb547"; c.beginPath(); let st = false;
+  for (let x = Math.floor(ECL / NR * cols); x < cols; x++) { const y = yOf(vid[x]); if (!st) { c.moveTo(L + x, y); st = true; } else c.lineTo(L + x, y); } c.stroke();
+  c.strokeStyle = "#8fe0ff"; c.beginPath(); st = false;
+  for (let x = 0; x < cols; x++) { if (isNaN(thr[x])) { st = false; continue; } const y = yOf(thr[x]); if (!st) { c.moveTo(L + x, y); st = true; } else c.lineTo(L + x, y); } c.stroke();
+  c.fillStyle = "#ffffff";
+  for (const d of dets) { const x = L + (d.R / RMAX) * w; c.beginPath(); c.moveTo(x, T + 2); c.lineTo(x - 4, T - 4 + 2); c.lineTo(x + 4, T - 4 + 2); c.fill(); c.fillRect(x - 0.5, T + 2, 1, 6); }
+}
+const flr = document.getElementById("flr"), fctx = flr.getContext("2d");
+function drawFloor() {
+  const c = fctx, L = 26, T = 6, w = flr.width - L - 6, h = flr.height - T - 20;
+  c.fillStyle = "#071015"; c.fillRect(0, 0, flr.width, flr.height);
+  c.font = "10px 'IBM Plex Mono', monospace"; c.fillStyle = "rgba(170,200,210,0.75)"; c.strokeStyle = "rgba(170,200,210,0.18)";
+  const top = 50; for (let v = 0; v <= top; v += 25) { const y = T + h * (1 - v / top); c.fillText(v, 4, y + 3); c.beginPath(); c.moveTo(L, y); c.lineTo(L + w, y); c.stroke(); }
+  c.textAlign = "center"; for (const a of [-45, -15, 15, 45]) c.fillText(a + "°", L + w * (a + 46.5) / 93, T + h + 14); c.textAlign = "left";
+  const bw = w / NB;
+  for (let b = 0; b < NB; b++) {
+    const v = Math.max(0, Math.min(top, floorDb[b])), y = T + h * (1 - v / top);
+    c.fillStyle = v > 10 ? "#ff6d5c" : "rgba(255,181,71,0.75)"; c.fillRect(L + b * bw + 1, y, bw - 2, T + h - y);
+  }
+  if (S.hoj && HOJ.on) { const x = L + w * (HOJ.x[0] + 46.5) / 93; c.strokeStyle = "#ffffff"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, T); c.lineTo(x, T + h); c.stroke(); c.setLineDash([]); }
+}
+
+// ---------------- readouts and table ----------------
+function updateReadouts() {
+  const sea = ENV.sea, el = document.getElementById("seaRead");
+  if (!sea.on) { el.innerHTML = `<div><span>Clutter</span><b>off</b></div><div><span>Horizon</span><b>${(Math.sqrt(2 * AE * S.h) / 1e3).toFixed(1)} km</b></div>`; }
+  else {
+    const look = 0 - S.windAz, [c5, nu5, psi5] = cellClutter(sea, 5e3, look), [c10] = cellClutter(sea, 10e3, look);
+    const s05 = psi5 > 0 ? db(seaSigma0(sea, psi5, look)) : NaN;
+    el.innerHTML = [["Wind", sea.U.toFixed(1) + " m/s"], ["Wave h<sub>av</sub>", sea.hav.toFixed(2) + " m"], ["Horizon", (sea.Rhor / 1e3).toFixed(1) + " km"],
+      ["Grazing @5 km", psi5 > 0 ? psi5.toFixed(2) + "°" : "–"], ["σ° @5 km", isNaN(s05) ? "–" : s05.toFixed(1) + " dB"], ["K shape ν @5 km", nu5.toFixed(2)],
+      ["CNR @5 km", c5 > 0 ? db(c5).toFixed(1) + " dB" : "–"], ["CNR @10 km", c10 > 0 ? db(c10).toFixed(1) + " dB" : "–"]]
+      .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+  }
+  const jr = document.getElementById("jamRead");
+  if (S.jam === "off") { jr.innerHTML = `<div><span>Jammer</span><b>off</b></div>`; return; }
+  const t2 = targets[1], JNR = Math.pow(10, S.jnr / 10);
+  let rows = [];
+  if (S.jam === "SSJ" && t2) {
+    const Rbt = R_REF * Math.sqrt(SNR1 * t2.rcs / (JNR * Math.pow(10, 1.3)));
+    rows.push(["Burn-through T2", Rbt < 3e3 ? "< 3 km" : (Rbt / 1e3).toFixed(1) + " km"]);
+    rows.push(["Sidelobe J/N", db(JNR * Math.pow(R_REF / Math.hypot(t2.x, t2.y), 2) * SL * (S.slc ? Math.pow(10, -2.5) : 1)).toFixed(1) + " dB"]);
+  } else {
+    rows.push(["Sidelobe J/N", db(JNR * Math.pow(R_REF / 45e3, 2) * SL * (S.slc ? Math.pow(10, -2.5) : 1)).toFixed(1) + " dB"]);
+    rows.push(["Mainlobe J/N", db(JNR * Math.pow(R_REF / 45e3, 2)).toFixed(1) + " dB"]);
+  }
+  rows.push(["Dwells jammed", (100 / S.agile).toFixed(0) + "%"]);
+  jr.innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+}
+function renderTable() {
+  const tb = document.getElementById("tgtTbl");
+  let h = "<tr><th>Target</th><th>Range</th><th>Az</th><th>Speed</th><th>RCS</th><th>SNR</th><th>Track</th><th>Coverage</th></tr>";
+  for (const t of targets) {
+    const R = Math.hypot(t.x, t.y), az = Math.atan2(t.x, t.y) * 180 / Math.PI, cov = t.scans ? 100 * t.cov / t.scans : 0;
+    const pill = t.state === "conf" ? '<span class="pill ok">held</span>' : t.state === "tent" ? '<span class="pill tent">tentative</span>' : '<span class="pill no">none</span>';
+    const name = "T" + t.id + (t.id === 6 && !t.added ? " boat" : "") + (S.jam === "SSJ" && t.id === 2 ? " jammer" : "") + (t.added ? " added" : "");
+    h += `<tr><td>${name}</td><td>${(R / 1e3).toFixed(1)} km</td><td>${az.toFixed(1)}°</td><td>${Math.hypot(t.vx, t.vy).toFixed(0)} m/s</td><td>${t.rcs} m²</td>
+      <td>${db(SNR1 * t.rcs * Math.pow(R_REF / R, 4)).toFixed(1)} dB</td><td>${pill}</td>
+      <td><div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><div class="bar"><i style="width:${cov.toFixed(0)}%"></i></div>${cov.toFixed(0)}%</div></td></tr>`;
+  }
+  tb.innerHTML = h;
+  const fs = pfaHist.reduce((a, b) => a + b[0], 0), ts = pfaHist.reduce((a, b) => a + b[1], 0), fd = pfaHist.reduce((a, b) => a + b[2], 0);
+  const pfa = ts ? fs / ts : 0, design = Math.pow(10, -S.pfaExp);
+  const jamRise = Math.max(...floorDb), med = [...floorDb].sort((a, b) => a - b)[NB >> 1];
+  const items = [
+    ["Empirical Pfa", ts ? (pfa === 0 ? "< " + (1 / ts).toExponential(0) : pfa.toExponential(1)) : "–", pfa > 10 * design],
+    ["False dets / scan", pfaHist.length ? (fd / pfaHist.length).toFixed(1) : "–", fd / Math.max(pfaHist.length, 1) > 5],
+    ["Real tracks held", `${STAT.real} / ${targets.length}`, STAT.real < targets.length],
+    ["False tracks", String(STAT.falseConf), STAT.falseConf > 3],
+    ["Floor rise, peak / median", `${jamRise.toFixed(1)} / ${med.toFixed(1)} dB`, med > 3],
+    ["HOJ bearing error", S.hoj && HOJ.on && HOJ.err != null ? (HOJ.err >= 0 ? "+" : "") + HOJ.err.toFixed(2) + "°" : "–", false]
+  ];
+  document.getElementById("stats").innerHTML = items.map(([k, v, w]) => `<div class="stat${w ? " warn" : ""}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+
+// ---------------- controls ----------------
+function seg(id, opts, key, cb) {
+  const el = document.getElementById(id);
+  el.innerHTML = opts.map(([v, lab], i) => `<label><input type="radio" name="${id}" id="${id}_${i}" value="${i}"><span>${lab}</span></label>`).join("");
+  el.addEventListener("change", e => { S[key] = opts[+e.target.value][0]; cb && cb(); });
+  el._set = () => { const i = opts.findIndex(o => o[0] === S[key]); if (i >= 0) document.getElementById(`${id}_${i}`).checked = true; };
+  el._set(); return el;
+}
+const segs = [
+  seg("sSea", [[null, "Off"], [0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], "sea", rebuildEnv),
+  seg("sPol", [["HH", "HH"], ["VV", "VV"]], "pol", rebuildEnv),
+  seg("sModel", [["NRL", "NRL"], ["GIT", "GIT"]], "model", rebuildEnv),
+  seg("sCfar", [["CA", "CA"], ["GOCA", "GOCA"], ["SOCA", "SOCA"], ["OS", "OS"]], "cfar", rebuildEnv),
+  seg("sPfa", [[4, "10⁻⁴"], [5, "10⁻⁵"], [6, "10⁻⁶"], [7, "10⁻⁷"], [8, "10⁻⁸"]], "pfaExp", rebuildEnv),
+  seg("sMti", [["none", "None"], ["2-pulse", "2-pulse"], ["3-pulse", "3-pulse"]], "mti", rebuildEnv),
+  seg("sJam", [["off", "Off"], ["SSJ", "SSJ on T2"], ["SOJ", "Stand-off"]], "jam", () => { HOJ.on = false; rebuildEnv(); }),
+  seg("sAg", [[1, "Fixed"], [2, "2"], [4, "4"], [8, "8"]], "agile", updateReadouts)
+];
+function range(id, out, key, fmt, cb) {
+  const el = document.getElementById(id), o = document.getElementById(out);
+  el.addEventListener("input", () => { S[key] = +el.value; o.textContent = fmt(S[key]); cb && cb(); });
+  el._set = () => { el.value = S[key]; o.textContent = fmt(S[key]); }; el._set(); return el;
+}
+const ranges = [
+  range("rH", "oH", "h", v => v + " m", rebuildEnv),
+  range("rW", "oW", "windAz", v => (v > 0 ? "+" : "") + v + "°", rebuildEnv),
+  range("rN", "oN", "notch", v => v ? "±" + v + " m/s" : "off", rebuildEnv),
+  range("rJ", "oJ", "jnr", v => v + " dB", updateReadouts),
+  range("rT", "oT", "warp", v => "×" + v)
+];
+const cSlc = document.getElementById("cSlc"), cHoj = document.getElementById("cHoj");
+cSlc.addEventListener("change", () => { S.slc = cSlc.checked; updateReadouts(); });
+cHoj.addEventListener("change", () => { S.hoj = cHoj.checked; HOJ.on = false; });
+function toggle(id, key) {
+  const b = document.getElementById(id);
+  b.addEventListener("click", () => { S[key] = !S[key]; b.setAttribute("aria-pressed", S[key]); if (key === "paused") b.textContent = S.paused ? "Resume" : "Pause"; });
+}
+toggle("bPause", "paused"); toggle("bTruth", "truth"); toggle("bDets", "dets");
+function resetTracks() { tracks = []; nextId = 1; pfaHist.length = 0; HOJ.on = false; for (const t of targets) { t.cov = 0; t.scans = 0; t.state = "none"; } renderTable(); }
+document.getElementById("bReset").addEventListener("click", resetTracks);
+document.getElementById("bClear").addEventListener("click", () => { targets = targets.filter(t => !t.added); resetTracks(); });
+ovl.addEventListener("click", e => {
+  const r = ovl.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+  const x = (px - AX) / SC, y = (AY - py) / SC, R = Math.hypot(x, y), az = Math.atan2(x, y) * 180 / Math.PI;
+  if (R < 4e3 || R > 28.5e3 || Math.abs(az) > 43 || targets.length >= 12) return;
+  const sp = 40 + 160 * Math.random(), hd = 360 * Math.random();
+  const t = makeTarget(R, az, sp * sind(hd), sp * cosd(hd), [0.5, 1, 2, 5][Math.floor(Math.random() * 4)], true);
+  t.id = Math.max(...targets.map(q => q.id)) + 1; targets.push(t); renderTable();
+});
+const PRESETS = [
+  ["Thermal noise only", "No clutter, no jamming. CFAR should hold close to its design Pfa and every target should be tracked.",
+    { sea: null, jam: "off", cfar: "CA", mti: "none", notch: 0, agile: 1, slc: false, hoj: false }],
+  ["Sea state 3 + MTI", "Moderate sea from a 20 m mast. A 3-pulse canceller and a ±5 m/s notch take out the clutter before CA-CFAR.",
+    { sea: 3, jam: "off", cfar: "CA", mti: "3-pulse", notch: 5, agile: 1, slc: false, hoj: false }],
+  ["Sea state 3, no MTI", "The same sea with no canceller. K-distributed sea spikes beat CA-CFAR far more often than designed, and the slow-moving spikes become confirmed false tracks.",
+    { sea: 3, jam: "off", cfar: "CA", mti: "none", notch: 0, agile: 1, slc: false, hoj: false }],
+  ["Rough sea, CA-CFAR", "Sea state 5. Clutter spikes beat the threshold far more often than 10⁻⁶ and false tracks build up.",
+    { sea: 5, jam: "off", cfar: "CA", mti: "none", notch: 0, agile: 1, slc: false, hoj: false }],
+  ["Rough sea, MTI + GOCA", "The same sea with a 3-pulse canceller, a ±5 m/s notch and greatest-of CFAR. The slow boat T6 now sits in the notch.",
+    { sea: 5, jam: "off", cfar: "GOCA", mti: "3-pulse", notch: 5, agile: 1, slc: false, hoj: false }],
+  ["Self-screening jammer 40 dB", "T2 carries a 40 dB spot jammer. Watch the strobe on its bearing and T2's track drop.",
+    { sea: 3, jam: "SSJ", jnr: 40, cfar: "CA", mti: "3-pulse", notch: 5, agile: 1, slc: false, hoj: false }],
+  ["Stand-off 60 dB", "A 60 dB stand-off jammer at 45 km fills every beam through the sidelobes.",
+    { sea: null, jam: "SOJ", jnr: 60, cfar: "CA", mti: "none", notch: 0, agile: 1, slc: false, hoj: false }],
+  ["Stand-off 60 dB + SLC", "The sidelobe canceller removes the jamming outside the mainlobe. Only the 0° strobe is left.",
+    { sea: null, jam: "SOJ", jnr: 60, cfar: "CA", mti: "none", notch: 0, agile: 1, slc: true, hoj: true }],
+  ["Full ECCM vs SSJ 50", "8-channel agility, the canceller and home-on-jam together against a 50 dB self-screening jammer.",
+    { sea: 3, jam: "SSJ", jnr: 50, cfar: "GOCA", mti: "3-pulse", notch: 5, agile: 8, slc: true, hoj: true }]
+];
+const pbox = document.getElementById("presets");
+PRESETS.forEach(([name, hint, cfg], i) => {
+  const b = document.createElement("button"); b.textContent = name; b.id = "preset" + i;
+  b.addEventListener("click", () => {
+    Object.assign(S, cfg); segs.forEach(s => s._set()); ranges.forEach(r => r._set()); cSlc.checked = S.slc; cHoj.checked = S.hoj;
+    [...pbox.children].forEach(c => c.setAttribute("aria-pressed", c === b)); document.getElementById("presetHint").textContent = hint;
+    rebuildEnv(); resetTracks();
+  });
+  pbox.appendChild(b);
+});
+
+// ---------------- main loop ----------------
+const beamTime = new Array(NB);
+let lastWall = performance.now(), acc = 0;
+function frame(now) {
+  const dtw = Math.min((now - lastWall) / 1000, 0.25); lastWall = now;
+  if (!S.paused) {
+    acc += dtw * BEAM_RATE;
+    let n = 0;
+    while (acc >= 1 && n < 3) {
+      acc -= 1; n++;
+      const dt = S.warp / BEAM_RATE; simT += dt; moveTargets(dt);
+      beamTime[beamIdx] = simT;
+      scanDets.push(...dwell(beamIdx));
+      beamIdx++;
+      if (beamIdx >= NB) { beamIdx = 0; scan++; scanUpdate(); scanDets = []; drawFloor(); }
+    }
+    if (acc > 3) acc = 0;
+  }
+  drawPPI(now); drawOverlay(now);
+  const s = Math.floor(simT);
+  document.getElementById("clk").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  document.getElementById("scn").textContent = scan;
+  document.getElementById("baz").textContent = (BEAMS[beamIdx] > 0 ? "+" : "") + BEAMS[beamIdx] + "°";
+  document.getElementById("chn").textContent = (channel + 1) + "/" + S.agile;
+  requestAnimationFrame(frame);
+}
+rebuildEnv();
+document.getElementById("preset1").setAttribute("aria-pressed", "true");
+document.getElementById("presetHint").textContent = PRESETS[1][1];
+renderTable(); drawFloor();
+requestAnimationFrame(frame);
+</script>

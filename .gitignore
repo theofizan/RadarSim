@@ -1,0 +1,19 @@
+# MATLAB
+*.asv
+*.m~
+*.autosave
+*.mex*
+slprj/
+codegen/
+resources/project/
+
+# generated output
+results/
+*.mat
+!docs/**/*.mat
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

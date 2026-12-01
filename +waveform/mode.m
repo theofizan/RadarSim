@@ -1,0 +1,28 @@
+function m = mode(varargin)
+%MODE Define a waveform mode (one dwell's transmission).
+%   m = waveform.mode('type', 'LFM', 'tau', 10e-6, 'B', 10e6, 'PRF', 4e3, 'pulses', 64)
+%
+%   Fields (defaults in brackets)
+%     type        'LFM', 'phase', 'LFM+phase' or 'stepped LFM'          ['LFM']
+%     tau         pulse length (s)                                     [20e-6]
+%     B           swept / coded bandwidth (Hz)                         [5e6]
+%     PRF         pulse repetition frequency (Hz)                      [5e3]
+%     pulses      pulses per dwell (Doppler FFT length)                [32]
+%     phase_code  'P4' or 'Barker13', for type 'phase'                 ['P4']
+%     num_chips   LFM sub-chirps, for type 'LFM+phase'                 [16]
+%     step_mult   sweep multiples, for type 'stepped LFM'              [[1 2]]
+%     taper       receive taper: 'auto' (Hamming for LFM only), 'hamming' or 'none'  ['auto']
+    m = struct('type', 'LFM', 'tau', 20e-6, 'B', 5e6, 'PRF', 5e3, 'pulses', 32, ...
+        'phase_code', 'P4', 'num_chips', 16, 'step_mult', [1 2], 'taper', 'auto');
+    if mod(numel(varargin), 2) ~= 0
+        error('waveform:mode', 'Arguments must be name, value pairs.');
+    end
+    for i = 1:2:numel(varargin)
+        name = varargin{i};
+        if ~isfield(m, name)
+            error('waveform:mode', 'Unknown waveform mode field ''%s''. Valid: %s.', name, ...
+                strjoin(fieldnames(m), ', '));
+        end
+        m.(name) = varargin{i+1};
+    end
+end
