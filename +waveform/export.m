@@ -45,7 +45,7 @@ function x = export(wf, file, varargin)
             fwrite(fid, v(:), 'float32');
             fclose(fid);
         case 'mat'
-            fs = wf.fs; PRF = wf.PRF; pulses = wf.M; mode = wf.mode; samples = x_scaled; %#ok<NASGU>
+            fs = wf.fs; PRF = wf.PRF; pulses = wf.M; mode = wf.mode; samples = x_scaled;
             save(file, 'samples', 'fs', 'PRF', 'pulses', 'mode');
         otherwise
             error('waveform:export', 'format must be ''int16'', ''float32'' or ''mat''.');

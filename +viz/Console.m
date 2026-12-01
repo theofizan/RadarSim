@@ -84,7 +84,7 @@ classdef Console < handle
             if ~obj.isOpen()
                 return
             end
-            ctrl = obj.ctrl;
+            ctrl = obj.ctrl; %#ok<*PROPLC> local alias of the property, for brevity
             viz.ppi(obj.ax_ppi, obj.world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, ...
                 obj.R_max, ctrl.lastScan(), frame.hoj_az);
 

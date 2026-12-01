@@ -61,7 +61,7 @@ classdef Scene < handle
                     o.(f{1}) = opts.(f{1});
                 end
             end
-            hw = obj.hw;
+            hw = obj.hw; %#ok<*PROPLC> local alias of the property, for brevity
             M = wf.M;
             N = wf.num_samples;
             t_fast = (0:N-1) / hw.fs;
@@ -103,7 +103,7 @@ classdef Scene < handle
                     S(m,:) = S(m,:) + echo;
                     D(m,:) = D(m,:) + echo * hw.km * off / hw.beamwidth;
                     if hw.aux_channel
-                        A(m,:) = A(m,:) + echo * sqrt(hw.aux_gain / g); % transmit main, receive aux
+                        A(m,:) = A(m,:) + echo * sqrt(hw.aux_gain / g); %#ok<AGROW> transmit main, receive aux
                     end
                 end
             end

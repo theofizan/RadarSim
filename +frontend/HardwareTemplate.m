@@ -26,7 +26,7 @@ classdef HardwareTemplate < handle
     end
 
     methods
-        function obj = HardwareTemplate(p, hw)
+        function obj = HardwareTemplate(p, hw) %#ok<INUSD> p: radar parameters, for your hardware setup
             obj.hw = hw;
             % TODO: open the SDR / digitizer / exciter connections
             %   - complex sample rate hw.fs on transmit and receive
