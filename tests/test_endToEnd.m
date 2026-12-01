@@ -60,3 +60,35 @@ function testVisualsRun(tc)
     viz.waveforms();
     tc.verifyGreaterThanOrEqual(numel(findobj('Type', 'figure')), 6);
 end
+
+function testScenarioEditor(tc)
+    % drive the editor through its methods, as the mouse callbacks do
+    tc.assumeTrue(usejava('jvm'), 'Figures need the JVM.');
+    ed = viz.ScenarioEditor('baseline');
+    cleanup = onCleanup(@() close(ed.fig));
+    ed.addPoint(-5e3, 18e3);
+    ed.addPoint(-2e3, 15e3);
+    ed.setProperty('name', 'Inbound');
+    ed.setProperty('speed', 250);
+    ed.newTarget();
+    ed.addPoint(6e3, 10e3);          % one point: stationary
+    ed.setProperty('rcs', 20);
+    ed.newTarget();
+    ed.addPoint(0, 20e3);
+    ed.undoPoint();                  % nothing left on the third target: it is dropped
+    scn = ed.scenario();
+    tc.verifyEqual({scn.targets.name}, {'Inbound', 'T2'});
+    [p0, v] = scene.targetState(scn.targets(1), 0);
+    tc.verifyEqual(p0, [-5e3; 18e3], 'AbsTol', 1e-6);
+    tc.verifyEqual(norm(v), 250, 'RelTol', 1e-9);
+    tc.verifyEqual(scn.targets(2).rcs, 20);
+    tc.verifyEqual(scene.targetState(scn.targets(2), 7), [6e3; 10e3]);
+    f = [tempname '.json'];
+    ed.save(f);
+    back = scenarios.load(f);
+    delete(f);
+    tc.verifyEqual(numel(back.targets), 2);
+    res = runScenario(scn, 'sim.duration', 2, 'sim.live_plot', false, 'sim.make_plots', false, ...
+        'sim.verbose', false);
+    tc.verifyEqual(numel(res.coverage), 2);
+end

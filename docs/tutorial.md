@@ -31,6 +31,7 @@ Preview first, then run:
 
 ```matlab
 viz.scenario('template')                 % annotated example, see +scenarios/template.m
+viz.ScenarioEditor                       % or draw paths with the mouse and save as JSON
 ```
 
 To make your own, copy `+scenarios/template.m` to `+scenarios/my_case.m` and edit the targets:

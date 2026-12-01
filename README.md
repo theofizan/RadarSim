@@ -14,10 +14,10 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for maneuvering targets, with chi-square gating and nearest-neighbor association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
 - **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It also adds home-on-jam dwells and enforces a per-frame track dwell budget.
 - **Configuration** (`+config`) keeps every parameter in one documented file. Scenarios override parts of it, and any run can override any parameter by dotted path, e.g. `'proc.cfar.type', 'OS'`. Typos are caught and the closest valid name is suggested.
-- **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
+- **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 62 unit, integration, end-to-end and code-quality tests (`runTests`).
+- **Tests:** 63 unit, integration, end-to-end and code-quality tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -138,6 +138,12 @@ end
 Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_case')` to run it. A scenario can also be built inline in a script; see [`examples/custom_scenario.m`](examples/custom_scenario.m).
 
 Positions can be given in x/y (`'pos'`, `'waypoints'`, `'path'`) or in range/azimuth (`'range'`/`'az'`, `'waypoints_polar'` as `[t R az]` rows, `'path_polar'`).
+
+### Drawing a scenario
+
+`viz.ScenarioEditor` (or `viz.ScenarioEditor('baseline')` to keep a scenario's radar settings) opens the coverage map. Left-click to lay out a target's path and right-click to start the next target. Set each target's speed, RCS, Swerling case, altitude and appearance time in the panel, then preview, run, or save the result as JSON.
+
+![Scenario editor](docs/img/scenario_editor.png)
 
 ### Scenarios as JSON
 

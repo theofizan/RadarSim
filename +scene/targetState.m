@@ -12,7 +12,7 @@ function [pos, vel] = targetState(tgt, t)
     pos = zeros(2, numel(t));
     vel = zeros(2, numel(t));
     for i = 1:numel(t)
-        if t(i) <= tw(1)
+        if t(i) < tw(1)
             pos(:,i) = wp(1,2:3)';             % waiting at the first waypoint
         elseif t(i) >= tw(end)
             vel(:,i) = vseg(end,:)';           % carries on at the final velocity
