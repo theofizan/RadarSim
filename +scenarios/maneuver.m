@@ -19,7 +19,7 @@ arc = [-2e3 20.5e3] + R*[cosd(th) sind(th)];
 fighter_path = [-3e3 22e3; arc; 3e3 19.5e3];
 
 % dash: along a 300 deg course, 150 m/s for 8 s then 300 m/s
-p0 = [6e3 17e3];
+p0 = [8e3 13e3];
 u = [sind(300) cosd(300)];
 dash_wp = [0 p0; 8 p0 + 150*8*u; 20 p0 + (150*8 + 300*12)*u];
 
