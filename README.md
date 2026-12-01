@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 49 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 51 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -163,6 +163,10 @@ Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_ca
 | `examples/scenario_summary.m` | runs every scenario and prints one summary table (a quick regression check) |
 | `examples/make_docs_figures.m` | regenerates the figures in this README |
 
+Live display: `runScenario('raid', 'sim.display', 'console')` opens an operator console with the PPI, the latest range-Doppler map, an A-scope, a beam timeline and a live track table.
+
+![Console](docs/img/console_raid.png)
+
 Other tools: `config.describe()` lists every parameter path and its default, and `config.describe(p, 'cfar')` filters the list. `viz.timeline(res)` plots where the beam pointed over time and how radar time was split between search, track and home-on-jam dwells.
 
 ## Gallery
@@ -174,9 +178,11 @@ Other tools: `config.describe()` lists every parameter path and its default, and
 | ![SSJ PPI](docs/img/ppi_ssj.png) | ![Clutter diagnostics](docs/img/sea_clutter_diag.png) |
 | `ssj`: jam strobe and home-on-jam bearing | simulated clutter vs the model |
 | ![Waveforms](docs/img/waveforms.png) | ![Maneuver track errors](docs/img/track_errors_maneuver.png) |
-| `viz.waveforms()` | constant-velocity filter lag through the turns |
+| `viz.waveforms()` | `maneuver`: IMM track error through the 6 g turn and the speed step |
 | ![Timeline](docs/img/timeline_ssj.png) | ![Range-Doppler](docs/img/range_doppler.png) |
 | `viz.timeline(res)`: search raster, track revisits, home-on-jam | range-Doppler map of the strongest search dwell |
+| ![Raid PPI](docs/img/ppi_raid.png) | ![Maneuver PPI](docs/img/ppi_maneuver.png) |
+| `raid`: sixteen tracks with velocity leaders | `maneuver`: turn, box and speed step |
 
 ![CFAR Pfa vs sea state](docs/img/sweep_pfa_vs_sea_state.png)
 `examples/sea_state_sweep.m`: measured Pfa of each CFAR type with the 2-D window. In spiky K clutter every type exceeds its 1e-6 design, and the ordered-statistic CFAR is worst on the clutter ridge with this window.

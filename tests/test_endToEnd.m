@@ -37,3 +37,26 @@ function testSeparateTrackWaveform(tc)
     tc.verifyEqual(numel(unique(res.scores.Target(~res.scores.False))), 5);
     tc.verifyGreaterThan(res.track_dwells, 0);
 end
+
+function testVisualsRun(tc)
+    % smoke test of the figures: console, PPI, timeline, scenario preview, waveforms
+    tc.assumeTrue(usejava('jvm'), 'Figures need the JVM.');
+    [p, scn] = config.build('ssj', 'sim.duration', 0.6);
+    hw = config.derive(p);
+    ctrl = RadarController(p, hw);
+    world = scene.Scene(p, scn, hw);
+    ctrl.calibrate(world);
+    con = viz.Console(world, ctrl, scn);
+    cleanup = onCleanup(@() close('all'));
+    t = 0;
+    while t < p.sim.duration
+        [frame, t] = ctrl.runFrame(world, t);
+        con.update(frame, t, zeros(0, 3));
+    end
+    tc.verifyTrue(con.isOpen());
+    res = runScenario('baseline', 'sim.duration', 1, 'sim.live_plot', false, 'sim.verbose', false);
+    viz.timeline(res);
+    viz.scenario('maneuver');
+    viz.waveforms();
+    tc.verifyGreaterThanOrEqual(numel(findobj('Type', 'figure')), 6);
+end

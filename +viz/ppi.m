@@ -2,7 +2,7 @@ function ppi(ax, world, tracks, det_log, t, search_az, R_max, scan, hoj_az)
 %PPI Plan position display: truth, search detections, tracks, jam strobes.
 %   viz.ppi(ax, world, tracks, det_log, t, search_az, R_max, scan, hoj_az)
 %     world      scene.Scene (truth trajectories)
-%     tracks     track structs to draw (confirmed: red line with a 20 s velocity leader,
+%     tracks     track structs to draw (confirmed: red line with a 10 s velocity leader,
 %                tentative: green dots)
 %     det_log    [t x y] search detections after beam merging
 %     search_az  search beam azimuths (deg), R_max instrumented range (m)
@@ -82,8 +82,8 @@ function ppi(ax, world, tracks, det_log, t, search_az, R_max, scan, hoj_az)
             hh = hh(hh(:,6) == 1, :);
             hC = plot(ax, hh(:,2)/1e3, hh(:,4)/1e3, 'r-', 'LineWidth', 1.5);
             plot(ax, hh(end,2)/1e3, hh(end,4)/1e3, 'ro', 'HandleVisibility', 'off');
-            if hh(end,1) >= t - 2 % live tracks only: where the track will be in 20 s
-                lead = hh(end,[2 4]) + 20*hh(end,[3 5]);
+            if hh(end,1) >= t - 2 % live tracks only: where the track will be in 10 s
+                lead = hh(end,[2 4]) + 10*hh(end,[3 5]);
                 plot(ax, [hh(end,2) lead(1)]/1e3, [hh(end,4) lead(2)]/1e3, 'r-', 'LineWidth', 0.75, ...
                     'HandleVisibility', 'off');
             end

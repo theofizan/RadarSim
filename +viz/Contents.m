@@ -1,4 +1,5 @@
 % VIZ Figures.
+%   Console            - Live operator console (PPI, range-Doppler, A-scope, timeline, tracks)
 %   ppi                - Plan position display
 %   scenario           - Scenario geometry preview
 %   timeline           - Beam pointing and radar time use over time

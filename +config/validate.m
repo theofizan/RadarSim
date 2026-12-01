@@ -7,6 +7,7 @@ function validate(p, scn)
     mustBeOneOf(p.env.sigma0_model, {'NRL', 'GIT'}, 'env.sigma0_model');
     mustBeOneOf(p.sched.revisit, {'frame', 'adaptive'}, 'sched.revisit');
     mustBeOneOf(p.track.filter, {'cv', 'imm'}, 'track.filter');
+    mustBeOneOf(p.sim.display, {'ppi', 'console'}, 'sim.display');
     if ~isempty(p.env.sea_state) && ~(isscalar(p.env.sea_state) && any(p.env.sea_state == 0:6))
         error('config:invalid', 'env.sea_state must be an integer 0-6 or [] (no clutter).');
     end

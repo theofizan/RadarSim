@@ -115,7 +115,9 @@ p.env.multipath = false;          % four-ray sea surface lobing on targets (uses
 p.sim.duration = 15;              % simulated time (s)
 p.sim.seed = 1;                   % random seed ([] leaves the generator alone)
 p.sim.live_plot = true;           % live PPI display while running (MATLAB desktop only)
-p.sim.live_interval = 0.5;        % simulated seconds between live PPI refreshes
+p.sim.live_interval = 0.5;        % simulated seconds between live display refreshes
+p.sim.display = 'ppi';            % live display: 'ppi' or 'console' (PPI, range-Doppler,
+                                  % A-scope, beam timeline and track table)
 p.sim.make_plots = true;          % result figures at the end
 p.sim.verbose = true;             % print the setup and results
 p.sim.clutter_diag = false;       % clutter-only dwells: CNR and amplitude statistics vs the model

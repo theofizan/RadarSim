@@ -81,7 +81,11 @@ function res = runScenario(scn, varargin)
     example = [];
     R_max = ctrl.wfm.forDwell('search').R_max;
     live = p.sim.live_plot && usejava('desktop');
-    if live
+    console = live && strcmp(p.sim.display, 'console');
+    if console
+        con = viz.Console(world, ctrl, scn);
+        fig = con.fig;
+    elseif live
         fig = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
         ax = axes(fig);
     end
@@ -118,8 +122,12 @@ function res = runScenario(scn, varargin)
             hoj_log(end+1,:) = [t, frame.hoj_az, jaz]; %#ok<AGROW>
         end
         if live && isvalid(fig) && t - t_plot >= p.sim.live_interval
-            viz.ppi(ax, world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
-                ctrl.lastScan(), frame.hoj_az);
+            if console
+                con.update(frame, t, det_log);
+            else
+                viz.ppi(ax, world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
+                    ctrl.lastScan(), frame.hoj_az);
+            end
             drawnow limitrate;
             t_plot = t;
         end
@@ -186,7 +194,7 @@ function res = runScenario(scn, varargin)
 
     % ---- figures
     if p.sim.make_plots
-        if live && isvalid(fig)
+        if live && ~console && isvalid(fig)
             f = fig;
         else
             f = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
