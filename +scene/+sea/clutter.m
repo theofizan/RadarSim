@@ -1,7 +1,7 @@
 function [cs, cd, a1, pm] = clutter(sea, hw, wf, az, t)
 %CLUTTER Compound Gaussian (K distributed) sea clutter for one dwell.
 %   [cs, cd] = scene.sea.clutter(sea, hw, wf, az, t) returns sum and difference channel
-%   clutter (pulses x range samples) for a beam at azimuth az, dwell centred at time t.
+%   clutter (pulses x range samples) for a beam at azimuth az, dwell centered at time t.
 %   a1, pm: first pulse scatterer amplitudes and their mean power, for diagnostics.
 %
 %   One scatterer per range sample: power = mean (sigma0 x area) x gamma texture (fixed over

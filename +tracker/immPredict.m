@@ -1,7 +1,7 @@
 function trk = immPredict(trk, t, q, Pt)
 %IMMPREDICT Interacting multiple model prediction to time t (constant velocity models).
 %   trk = tracker.immPredict(trk, t, q, Pt)
-%     q    process noise of each model (m/s^2), e.g. [3 40]: a quiet and a manoeuvring model
+%     q    process noise of each model (m/s^2), e.g. [3 40]: a quiet and a maneuvering model
 %     Pt   mode transition matrix, Pt(i,j) = P(model j next | model i now)
 %   trk.imm holds the per-model states x (4 x n), covariances P (4 x 4 x n) and mode
 %   probabilities mu (n x 1). The step mixes the model states, predicts each with its own q,

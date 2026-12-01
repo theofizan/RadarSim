@@ -28,7 +28,7 @@ flowchart LR
 
 `RadarController.runFrame` runs one scheduling frame:
 
-1. **Search segment.** `sched.nextSearchSegment()` returns the next `beams_per_segment` beam positions of the raster. Each beam is a dwell: request → front end → processor. Detections from the segment are merged across neighbouring beams (`sigproc.mergeBeams`) and passed to `tm.searchUpdate`, which updates tentative tracks or starts new ones.
+1. **Search segment.** `sched.nextSearchSegment()` returns the next `beams_per_segment` beam positions of the raster. Each beam is a dwell: request → front end → processor. Detections from the segment are merged across neighboring beams (`sigproc.mergeBeams`) and passed to `tm.searchUpdate`, which updates tentative tracks or starts new ones.
 2. **Track revisits.** Each confirmed track is predicted to the current time. With `sched.revisit = 'frame'` every track gets a dwell at its predicted azimuth. With `'adaptive'`, only tracks whose predicted cross-range uncertainty exceeds `revisit_sigma` beamwidths, or that are older than `max_revisit_interval`, get one. Dwells use the track waveform mode. A track outside `max_track_az` takes a miss instead. If more revisits are due than `sched.max_track_dwells`, the ones updated longest ago go first.
 3. **Home-on-jam** (if enabled). The segment's jam strobes update an angle-only track on the jammer, and the jammer gets a dwell at the predicted bearing.
 4. **Prune.** Tracks with too many misses are deleted.
@@ -73,7 +73,7 @@ Samples during transmit are zero (receiver blanked).
 
 ### Track (`tracker.TrackManager`)
 
-`id`, `x = [x vx y vy]`, `P`, `t`, `hits`, `misses`, `confirmed`, `t_confirmed`, `imm` (per-model states and mode probabilities when `track.filter = 'imm'`), `hist` (one row `[t x vx y vy confirmed p_manoeuvre]` per update).
+`id`, `x = [x vx y vy]`, `P`, `t`, `hits`, `misses`, `confirmed`, `t_confirmed`, `imm` (per-model states and mode probabilities when `track.filter = 'imm'`), `hist` (one row `[t x vx y vy confirmed p_maneuver]` per update).
 
 ## Running on hardware or recorded data
 
@@ -102,7 +102,7 @@ Any object with these two methods can drive the radar ([hardware.md](hardware.md
 | `+viz` | figures and the live console | `Console`, `ppi`, `scenario`, `timeline`, `waveforms`, `rangeDoppler`, `clutterDiagnostics` |
 | `+util` | small helpers (coordinates, dB, windows, constants) | |
 
-## Modelling assumptions and limits
+## Modeling assumptions and limits
 
 - 2-D geometry: the radar is at the origin and targets move in the horizontal plane. Altitude is used only for sea multipath.
 - Antenna: Gaussian mainlobe with a flat sidelobe floor and amplitude comparison monopulse in azimuth only. Targets in the sidelobes are not injected (−60 dB two way at the default −30 dB one-way level).

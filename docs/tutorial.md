@@ -95,7 +95,7 @@ res = runScenario(scn);
 
 The setup table now lists two different modes, and track dwells use the new one.
 
-## 6. Radar time and manoeuvres
+## 6. Radar time and maneuvers
 
 ```matlab
 res = runScenario('raid', 'sched.revisit', 'frame', 'sim.live_plot', false);

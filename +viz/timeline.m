@@ -2,7 +2,7 @@ function fig = timeline(res, t_window)
 %TIMELINE Radar timeline: where the beam pointed and for what, over time.
 %   viz.timeline(res)             res from runScenario
 %   viz.timeline(res, [t0 t1])    a time window (s)
-%   Top: beam azimuth of every dwell vs time, search in grey, track revisits in colour by
+%   Top: beam azimuth of every dwell vs time, search in gray, track revisits in color by
 %   track, home-on-jam in magenta, with truth azimuths of the targets dashed. Bottom: the
 %   share of radar time spent on search, track and home-on-jam dwells per second.
     L = res.dwell_log;

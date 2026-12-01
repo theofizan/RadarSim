@@ -41,7 +41,7 @@ end
 function testBadTargetOptions(tc)
     tc.verifyError(@() scene.target('range', 1e4), 'scene:target');
     tc.verifyError(@() scene.target('range', 1e4, 'az', 0, 'swerling', 5), 'scene:target');
-    tc.verifyError(@() scene.target('range', 1e4, 'az', 0, 'colour', 'red'), 'scene:target');
+    tc.verifyError(@() scene.target('range', 1e4, 'az', 0, 'color', 'red'), 'scene:target');
     tc.verifyError(@() scene.jammer('type', 'SSJ'), 'scene:jammer');
 end
 

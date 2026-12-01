@@ -3,7 +3,7 @@ function out = pdTest(snr_dB, n_dwells, varargin)
 %   out = metrics.pdTest(snr_dB, n_dwells)             CA-CFAR, Swerling 1, default radar
 %   out = metrics.pdTest(snr_dB, n_dwells, 'path', value, ...)   parameter overrides
 %
-%   One stationary target on beam centre at a range that falls exactly on a sample (no range
+%   One stationary target on beam center at a range that falls exactly on a sample (no range
 %   or Doppler straddle loss), with its RCS set so the SNR in the range-Doppler cell after
 %   pulse compression and Doppler integration is snr_dB:
 %     SNR_cell = SNR_sample x pc_gain x (sum w)^2 / sum w^2

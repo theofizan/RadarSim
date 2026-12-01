@@ -74,9 +74,9 @@ function testTrackDwellMaintainsTrack(tc)
     tc.verifyFalse(hit);
 end
 
-function testImmFollowsManoeuvre(tc)
+function testImmFollowsManeuver(tc)
     % 250 m/s target flying straight for 4 s, then a 6 g turn: the low-q CV filter loses it
-    % (gate misses), the IMM switches to its manoeuvre model and keeps every update
+    % (gate misses), the IMM switches to its maneuver model and keeps every update
     rng(8);
     dt = 0.1;
     t = 0:dt:12;
@@ -105,7 +105,7 @@ function testImmFollowsManoeuvre(tc)
             p_straight = mean(h(h(:,1) > 2 & h(:,1) < 3.9, 7));
             p_turn = max(h(h(:,1) > 4 & h(:,1) < 8, 7));
             tc.verifyLessThan(p_straight, 0.2);             % quiet model on the straight leg
-            tc.verifyGreaterThan(p_turn, 3*p_straight);     % manoeuvre model takes over in the turn
+            tc.verifyGreaterThan(p_turn, 3*p_straight);     % maneuver model takes over in the turn
         end
     end
     tc.verifyEqual(misses.imm, 0);

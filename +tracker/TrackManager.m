@@ -10,17 +10,17 @@ classdef TrackManager < handle
 %
 %   Filter (track.filter): 'cv', a constant velocity Kalman filter in x/y with process noise
 %   track.q; or 'imm', an interacting multiple model of two constant velocity models (q and
-%   track.imm_q_high) that follows manoeuvres without the noise of a high q on straight legs.
+%   track.imm_q_high) that follows maneuvers without the noise of a high q on straight legs.
 %   Measurements: monopulse range/azimuth converted to x/y.
 %   Initiation: every search detection outside an existing gate starts a tentative track
 %   (radial velocity from Doppler, cross range velocity unknown); confirm_hits associated
 %   detections confirm it. Confirmed tracks are then maintained only by their own track
-%   dwells; search detections inside a confirmed track's gate are ignored. Nearest neighbour
+%   dwells; search detections inside a confirmed track's gate are ignored. Nearest neighbor
 %   association in a chi-square gate.
 %
 %   Track struct: id, x [x vx y vy], P, t, hits, misses, confirmed, t_confirmed, imm (model
 %   states and probabilities, 'imm' filter only), and hist, one row
-%   [t x vx y vy confirmed p_manoeuvre] per update (p_manoeuvre NaN for 'cv').
+%   [t x vx y vy confirmed p_maneuver] per update (p_maneuver NaN for 'cv').
 %
 %   Ref: [Blackman99], [BarShalom01] ch. 6 and 11 (docs/references.md)
 

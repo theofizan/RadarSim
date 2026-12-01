@@ -10,7 +10,7 @@ function sea = setup(env, hw, min_res)
 %   Doppler: Gaussian spectrum, spread sigma_v = 0.101 U (Nathanson), mean drift toward the
 %   radar looking upwind of ~0.25 U for HH and ~0.15 U for VV (HH sees more fast breaking
 %   scatterers).
-%   Texture: K travelling cosines at the wave group scale, twice the Pierson-Moskowitz peak
+%   Texture: K traveling cosines at the wave group scale, twice the Pierson-Moskowitz peak
 %   wavelength (lambda_p = 2 pi U^2 / (0.877^2 g)) but at least 10 range resolution cells, so
 %   the texture is ~constant across the matched filter mainlobe (Ward's K shape is per
 %   resolution cell); directions spread 25 deg about downwind.

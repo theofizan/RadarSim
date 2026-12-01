@@ -7,7 +7,7 @@ addpath(root);
 scn.name = 'harbour_patrol';
 scn.description = 'Two patrol boats and a helicopter near a coastline, sea state 2, VV.';
 
-% geometry in metres: x east, y north, radar at the origin looking north
+% geometry in meters: x east, y north, radar at the origin looking north
 scn.targets = [
     scene.target('name', 'Boat1', 'path', [-4e3 6e3; 2e3 6e3; 2e3 9e3], 'speed', 15, 'rcs', 20, 'alt', 4)
     scene.target('name', 'Boat2', 'range', 8e3, 'az', 30, 'speed', 12, 'heading', 270, 'rcs', 10, 'alt', 3)

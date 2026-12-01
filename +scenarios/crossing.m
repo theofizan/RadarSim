@@ -1,7 +1,7 @@
 function scn = crossing()
 %CROSSING Two aircraft whose tracks cross, plus a third overtaking along the same bearing.
-%   The crossing pair pass within a few hundred metres of each other around t = 8 s, which
-%   tests gating and nearest neighbour association: a swap shows up as a jump in the track
+%   The crossing pair pass within a few hundred meters of each other around t = 8 s, which
+%   tests gating and nearest neighbor association: a swap shows up as a jump in the track
 %   error plot.
 scn.name = 'crossing';
 scn.description = 'Two aircraft crossing at 8 s, and an overtaking pair on one bearing passing at 10 s.';

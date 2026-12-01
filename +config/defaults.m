@@ -72,7 +72,7 @@ p.proc.cfar.ref = [8 2];          % reference cells [range doppler] each side
 p.proc.cfar.os_rank = 0.75;       % OS-CFAR: k-th smallest = os_rank x reference cells
 p.proc.doppler_sidelobe_dB = -40; % Doppler sidelobe level of the Hamming window, for the blanker
 p.proc.blank_margin_dB = 6;       % margin over the expected sidelobe level before blanking
-p.proc.merge.range_bins = 2;      % same target in neighbouring beams: within this many range bins,
+p.proc.merge.range_bins = 2;      % same target in neighboring beams: within this many range bins,
 p.proc.merge.vel = 10;            %   this closing velocity (m/s)
 p.proc.merge.beamwidths = 1.5;    %   and this many beamwidths in azimuth
 
@@ -92,8 +92,8 @@ p.sched.max_revisit_interval = 1; % adaptive: revisit at least this often (s)
 p.track.filter = 'cv';            % 'cv' constant velocity Kalman filter, or 'imm': two constant
                                   % velocity models (q and imm_q_high) mixed by likelihood
 p.track.q = 3;                    % white acceleration noise of the constant velocity model (m/s^2)
-p.track.imm_q_high = 40;          % IMM manoeuvre model acceleration noise (m/s^2)
-p.track.imm_switch = [0.01 0.1];  % IMM P(quiet -> manoeuvre), P(manoeuvre -> quiet) per update
+p.track.imm_q_high = 40;          % IMM maneuver model acceleration noise (m/s^2)
+p.track.imm_switch = [0.01 0.1];  % IMM P(quiet -> maneuver), P(maneuver -> quiet) per update
 p.track.sigma_R = 10;             % range measurement accuracy (m)
 p.track.min_sigma_az = 0.02;      % floor on the monopulse angle accuracy (deg)
 p.track.gate = 13.8;              % chi-square gate, 2 dof (13.8 = 99.9%)

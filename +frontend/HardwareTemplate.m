@@ -30,7 +30,7 @@ classdef HardwareTemplate < handle
             obj.hw = hw;
             % TODO: open the SDR / digitizer / exciter connections
             %   - complex sample rate hw.fs on transmit and receive
-            %   - centre frequency hw.fc (dwell.freq_offset is added per dwell for agility)
+            %   - center frequency hw.fc (dwell.freq_offset is added per dwell for agility)
             %   - shared clock and trigger between transmit and receive, so receive sample 1
             %     lines up with the start of each transmitted pulse (measure and remove any
             %     fixed delay: a corner reflector at a known range is the usual check)

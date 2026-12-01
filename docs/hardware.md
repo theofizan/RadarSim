@@ -14,7 +14,7 @@ cube = fe.noiseOnly(dwell, wf)         % transmitter off: noise floor reference 
 | Simulator | Hardware |
 |---|---|
 | `radar.fs` | complex ADC/DAC sample rate. It is also the receiver noise bandwidth the CFAR assumes. |
-| `radar.fc`, `dwell.freq_offset` | LO / centre frequency, plus a per-dwell offset when frequency agility is on |
+| `radar.fc`, `dwell.freq_offset` | LO / center frequency, plus a per-dwell offset when frequency agility is on |
 | `wf.tx` (from `waveform.design`) | DAC samples of one pulse at unit amplitude. `waveform.export` writes the pulse, one PRI or a whole dwell as int16/float32 I/Q. |
 | `mode.PRF`, `mode.pulses` | trigger timing: `pulses` pulses at `PRF`, receive window of `wf.num_samples` samples per PRI |
 | `dwell.az` | beam pointing (mechanical, phased-array steering, or ignored for a fixed beam) |
@@ -57,4 +57,4 @@ A dwell lasts `pulses / PRF`, which is 6.4 ms for the default modes. In MATLAB o
 
 ## Regulatory note
 
-Radiating RF requires a licence or must stay within the rules for the band you use. The default 3 GHz carrier is a radar band. Start with cabled loopback tests, and only radiate at low power in a band you are allowed to use, such as an ISM band on an amateur or experimental licence as applicable.
+Radiating RF requires a license or must stay within the rules for the band you use. The default 3 GHz carrier is a radar band. Start with cabled loopback tests, and only radiate at low power in a band you are allowed to use, such as an ISM band on an amateur or experimental license as applicable.

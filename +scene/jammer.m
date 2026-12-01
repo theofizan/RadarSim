@@ -12,7 +12,7 @@ function j = jammer(varargin)
 %     'jnr_dB'  instead of erp: jam-to-noise density in the jammer band, radar mainlobe,
 %               jammer at 20 km (dB). With the default radar 40 dB is about 1 W.
 %     'Bj'      spot bandwidth (Hz)                                             [5e6]
-%     'fj'      spot centre relative to the radar's nominal carrier (Hz)        [0]
+%     'fj'      spot center relative to the radar's nominal carrier (Hz)        [0]
 %     'name'    label                                                           [J1, J2, ...]
     o = struct('name', '', 'type', 'SOJ', 'host', '', 'pos', [0 45e3], 'vel', [0 0], 'erp', 1, ...
         'jnr_dB', [], 'Bj', 5e6, 'fj', 0);

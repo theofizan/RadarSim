@@ -66,7 +66,7 @@ classdef WaveformManager < handle
         end
 
         function f0 = nextChannel(obj)
-            % random hop over the agile channels, centred on the nominal carrier
+            % random hop over the agile channels, centered on the nominal carrier
             f0 = 0;
             if obj.agile_channels > 1
                 f0 = (randi(obj.rs, obj.agile_channels) - (obj.agile_channels+1)/2) * obj.agile_step;

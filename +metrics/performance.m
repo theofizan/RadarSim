@@ -8,7 +8,7 @@ function perf = performance(scn, varargin)
 %     resolution, unambiguous range / velocity, blind range, duty, dwell time, processing gain
 %     SNR in the range-Doppler cell vs range: SNR_cell(R) = snr_const RCS / R^4 x Gp / L_extra
 %       Gp = pulse compression gain x Doppler coherent gain (Hamming), L_extra = extra losses
-%       for a target not on beam centre / bin centre (perf_loss_dB, default 3 dB)
+%       for a target not on beam center / bin center (perf_loss_dB, default 3 dB)
 %     detection range for Pd 0.5 and 0.9 on Swerling 1 targets of 0.1, 1 and 10 m^2, using the
 %       CA-CFAR relation Pd = (1 + alpha / (N (1 + SNR)))^-N (exact for CA, close for the others);
 %       ranges past R_max are marked, since those targets fold to a shorter apparent range

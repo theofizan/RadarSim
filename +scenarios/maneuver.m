@@ -7,12 +7,12 @@ function scn = maneuver()
 %   A single constant velocity Kalman filter with the default q = 3 m/s^2 lags in the turn
 %   and after the speed step and drops the tracks (8 tracks for 3 targets); q = 20 holds them
 %   but is noisier on straight legs. This scenario uses the IMM filter (quiet q = 3 and
-%   manoeuvre q = 40 models), which holds all three with the lowest error. Compare
+%   maneuver q = 40 models), which holds all three with the lowest error. Compare
 %   runScenario('maneuver', 'track.filter', 'cv') and ..., 'track.filter', 'cv', 'track.q', 20).
 scn.name = 'maneuver';
 scn.description = 'A fighter in a 6 g turn, a helicopter flying a box, and a target that doubles its speed.';
 
-% fighter: south from (-3, 22) km, turn east about the centre (-2, 20.5) km, radius 1 km
+% fighter: south from (-3, 22) km, turn east about the center (-2, 20.5) km, radius 1 km
 R = 1e3;
 th = linspace(180, 270, 10)';
 arc = [-2e3 20.5e3] + R*[cosd(th) sind(th)];

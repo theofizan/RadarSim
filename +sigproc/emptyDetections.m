@@ -4,7 +4,7 @@ function dets = emptyDetections()
 %   vel       closing velocity (m/s), positive inbound
 %   snr       power over the CFAR noise estimate
 %   az        monopulse azimuth (deg)
-%   t         time of the detection (dwell centre, s)
+%   t         time of the detection (dwell center, s)
 %   rbin      range bin (1-based)
 %   dbin      Doppler bin (1-based, fftshifted)
 %   beam_az   beam pointing azimuth (deg)
