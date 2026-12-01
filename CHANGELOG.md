@@ -11,6 +11,7 @@ This is the first public version. The single-file `radar_sim.m` (kept in `legacy
 
 **Configuration and scenarios**
 - One documented defaults file, with typo-checked overrides by dotted path. `docs/parameters.md` is generated from it.
+- `tools/package_toolbox.m` builds an installable `.mltbx`.
 - Nine scenarios plus a template. Geometry can be given in x/y or range/azimuth, as waypoints or paths. JSON scenario files are supported.
 - The link budget (Pt, G, NF, losses) sets the SNR, and jammer power is given as ERP or J/N.
 

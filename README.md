@@ -23,7 +23,7 @@ Every model and algorithm cites its source in its help text. The full list is in
 
 ## Quick start
 
-Requires MATLAB R2022a or newer and no toolboxes. MATLAB Coder is needed only for the optional C build.
+Requires MATLAB R2022a or newer and no toolboxes. MATLAB Coder is needed only for the optional C build. Clone the repository and run `setup`, or install a released `RadarSim-x.y.z.mltbx` (built by `tools/package_toolbox.m`) by double-clicking it.
 
 ```matlab
 setup                                   % add the repo to the path
@@ -84,7 +84,8 @@ setup.m, runTests.m
 examples/            quickstart, custom scenario, sweeps, Pd/Pfa, waveforms, impairments, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
 docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, roadmap.md, img/
-tools/               make_param_docs.m (docs/parameters.md), build_mex.m (C / MEX of the processor core)
+tools/               make_param_docs.m (docs/parameters.md), build_mex.m (C / MEX of the processor core),
+                     package_toolbox.m (installable .mltbx)
 legacy/              the original single-file simulator
 ```
 

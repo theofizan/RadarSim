@@ -17,3 +17,6 @@ results/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# packaged toolbox
+*.mltbx
