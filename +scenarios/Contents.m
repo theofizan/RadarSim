@@ -3,6 +3,8 @@
 %   load         - Scenario by name
 %   normalize    - Fill defaults and names in a scenario struct
 %   template     - Annotated starting point for a new scenario
+%   fromFile     - Read a scenario from JSON (runScenario('file.json') does this)
+%   toFile       - Write a scenario to JSON
 %   baseline     - Five air targets in receiver noise
 %   sea_clutter  - Sea state 3 with a boat in the clutter
 %   crossing     - Crossing and overtaking pairs

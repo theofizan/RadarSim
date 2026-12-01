@@ -9,7 +9,9 @@ function tgt = target(varargin)
 %     'vel', [vx vy]              constant velocity (m/s)
 %     'speed', s, 'heading', h    ground speed (m/s) and course (deg, same convention as az)
 %     'waypoints', [t x y; ...]   straight legs through timed points (s, m, m)
+%     'waypoints_polar', [t R az; ...]  the same with points in range (m) and azimuth (deg)
 %     'path', [x y; ...], 'speed', s   legs through points at constant speed, from t = 0
+%     'path_polar', [R az; ...], 'speed', s   the same with points in range and azimuth
 %   Before the first waypoint the target waits there; after the last it keeps its final velocity.
 %   Other
 %     'alt'          altitude (m), used for sea multipath                       [100]
@@ -18,8 +20,15 @@ function tgt = target(varargin)
 %     't_on','t_off' time window in which the target exists (s)                 [0, Inf]
 %     'name'         label used in plots and results                          [T1, T2, ...]
     o = struct('name', '', 'range', [], 'az', [], 'pos', [], 'vel', [], 'speed', [], 'heading', [], ...
-        'waypoints', [], 'path', [], 'alt', 100, 'rcs', 1, 'swerling', 0, 't_on', 0, 't_off', Inf);
+        'waypoints', [], 'path', [], 'waypoints_polar', [], 'path_polar', [], ...
+        'alt', 100, 'rcs', 1, 'swerling', 0, 't_on', 0, 't_off', Inf);
     o = scene.parseOptions(o, varargin, 'scene:target');
+    if ~isempty(o.waypoints_polar)
+        o.waypoints = [o.waypoints_polar(:,1), util.polar2xy(o.waypoints_polar(:,2), o.waypoints_polar(:,3))'];
+    end
+    if ~isempty(o.path_polar)
+        o.path = util.polar2xy(o.path_polar(:,1), o.path_polar(:,2))';
+    end
 
     tgt.name = char(o.name);
     tgt.alt = o.alt;

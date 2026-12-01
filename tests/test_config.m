@@ -71,3 +71,31 @@ function testAllScenariosBuild(tc)
         tc.verifyTrue(isstruct(p) && isfield(scn, 'targets'), T.Name{k});
     end
 end
+
+function testJsonScenarioRoundTrip(tc)
+    % a scenario written to JSON and read back has the same geometry and parameters
+    f = [tempname '.json'];
+    cleanup = onCleanup(@() delete(f));
+    for name = {'maneuver', 'ssj', 'popup'}
+        a = scenarios.normalize(scenarios.load(name{1}));
+        scenarios.toFile(a, f);
+        b = scenarios.normalize(scenarios.load(f));
+        tc.verifyEqual({b.targets.name}, {a.targets.name}, name{1});
+        for k = 1:numel(a.targets)
+            tc.verifyEqual(scene.targetState(b.targets(k), [0 3 11]), ...
+                scene.targetState(a.targets(k), [0 3 11]), 'AbsTol', 1e-6, name{1});
+        end
+        tc.verifyEqual(config.build(b), config.build(a), name{1});
+    end
+end
+
+function testJsonExampleLoads(tc)
+    root = fileparts(fileparts(mfilename('fullpath')));
+    [p, scn] = config.build(fullfile(root, 'examples', 'scenarios', 'harbour.json'));
+    tc.verifyEqual(numel(scn.targets), 4);
+    tc.verifyEqual(p.proc.cfar.guard, [2 0]);
+    tc.verifyEqual(p.sched.revisit, 'adaptive');
+    tc.verifyEqual(scn.targets(4).t_on, 6);
+    [~, az] = util.xy2polar(scene.targetState(scn.targets(3), 0));
+    tc.verifyEqual(az, -10, 'AbsTol', 1e-9);
+end

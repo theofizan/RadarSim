@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 51 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 53 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -69,7 +69,7 @@ runScenario.m        run a scenario and score it
 RadarController.m    the radar computer: scheduler + waveforms + processor + tracker
 setup.m, runTests.m
 +config/             defaults.m (every parameter, documented), build, set, merge, derive, validate
-+scenarios/          one file per scenario, template.m, list, load
++scenarios/          one file per scenario, template.m, list, load, fromFile/toFile (JSON)
 +scene/              Scene (front end), target, jammer, +sea/ clutter models
 +waveform/           mode, design, generate, WaveformManager
 +sigproc/            SignalProcessor, rangeDoppler, cfar2d, cfarAlpha, blankSidelobes, ...
@@ -79,7 +79,7 @@ setup.m, runTests.m
 +metrics/            scoring and diagnostics
 +viz/                ppi, scenario, waveforms, rangeDoppler, clutterDiagnostics, ...
 +util/               coordinates, dB, windows, constants
-examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay
+examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
 docs/                architecture.md, hardware.md, references.md, img/
 legacy/              the original single-file simulator
@@ -133,6 +133,29 @@ end
 ```
 
 Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_case')` to run it. A scenario can also be built inline in a script; see [`examples/custom_scenario.m`](examples/custom_scenario.m).
+
+Positions can be given in x/y (`'pos'`, `'waypoints'`, `'path'`) or in range/azimuth (`'range'`/`'az'`, `'waypoints_polar'` as `[t R az]` rows, `'path_polar'`).
+
+### Scenarios as JSON
+
+The same scenario can be written as a JSON file and run directly. This is handy for keeping geometry out of code or sharing it with other tools:
+
+```json
+{
+  "name": "harbour",
+  "targets": [
+    {"name": "Boat1", "path": [[-4000, 6000], [2000, 6000], [2000, 9000]], "speed": 15, "rcs": 20, "alt": 4},
+    {"name": "Helo", "waypoints_polar": [[0, 9000, -10], [15, 9300, -2], [30, 9600, 6]], "swerling": 1},
+    {"name": "Late", "range": 18000, "az": -30, "speed": 160, "heading": 120, "t_on": 6}
+  ],
+  "params": {"env": {"sea_state": 2}, "proc": {"mti": "3pulse"}, "track": {"filter": "imm"}}
+}
+```
+
+```matlab
+runScenario('examples/scenarios/harbour.json')
+scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
+```
 
 ### Included scenarios
 

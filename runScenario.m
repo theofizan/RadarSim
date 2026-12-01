@@ -3,6 +3,7 @@ function res = runScenario(scn, varargin)
 %   res = runScenario('baseline')
 %   res = runScenario('sea_clutter', 'proc.cfar.type', 'CA', 'sim.live_plot', false)
 %   res = runScenario(scn)                 scenario struct (see +scenarios/template.m)
+%   res = runScenario('my_case.json')      scenario file (see scenarios.fromFile)
 %
 %   Name-value pairs override any parameter by its dotted path in config.defaults.
 %   scenarios.list() shows the available scenarios; viz.scenario(name) draws one.
