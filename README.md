@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 53 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 54 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -180,6 +180,7 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `examples/custom_scenario.m` | scenario built inline in a script |
 | `examples/waveform_comparison.m` | pulse types: I/Q, phase, spectrogram, matched filter |
 | `examples/cfar_pfa_test.m` | measured Pfa of each CFAR type in noise and in clutter |
+| `examples/pd_vs_snr.m` | measured Pd vs SNR through the whole chain against CA-CFAR theory |
 | `examples/sea_state_sweep.m` | sea states 0–6: Pd, coverage, false alarms, clutter statistics |
 | `examples/jamming_sweep.m` | SSJ/SOJ vs J/N and the ECCM options |
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |
@@ -254,6 +255,10 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
   | 6 | 14.39 / 14.68 | 1.65e-3 / 1.67e-3 | 6.16e-3 / 6.18e-3 | 1.06e-1 / 1.07e-1 |
 
   The `sea_clutter` scenario's own processing (range-only OS-CFAR + 3-pulse MTI) brings sea state 3 down to 0.06 false detections per dwell, the same as receiver noise alone, with every target still held.
+
+- **Detection performance.** `examples/pd_vs_snr.m` runs a Swerling 1 target through the full scene → processor chain. The measured Pd matches the closed-form CA-CFAR result, (1 + α/N(1+SNR))^−N, to within the sampling error. This confirms the pulse compression and Doppler gains, the CFAR threshold and the detection logic together.
+
+  ![Pd vs SNR](docs/img/pd_vs_snr.png)
 
 - **Against theory.** The tests check the following: the measured CFAR Pfa matches the design on independent cells; echo SNR and jammer J/N match the link budget; simulated clutter power after pulse compression matches the analytic CNR (one and eight range folds); Barker and tapered-LFM sidelobes come out at their textbook levels; and the Kalman gate statistic follows a chi-square distribution with 2 degrees of freedom.
 - **Radar side never sees truth.** `examples/record_and_replay.m` and `test_frontend` record the IQ from a run and replay it into a new radar with a different global random seed. The resulting tracks are identical.

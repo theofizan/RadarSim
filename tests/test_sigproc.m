@@ -93,3 +93,10 @@ function testMergeBeamsKeepsStrongest(tc)
     m = sigproc.mergeBeams(d, config.defaults().proc.merge, 12, 3);
     tc.verifyEqual([m.snr], [400 50]);
 end
+
+function testPdMatchesCfarTheory(tc)
+    % Swerling 1 target through the full chain vs the closed-form CA-CFAR Pd
+    rng(12);
+    out = metrics.pdTest([8 16], 200);
+    tc.verifyEqual(out.pd, out.pd_theory, 'AbsTol', 0.1);
+end
