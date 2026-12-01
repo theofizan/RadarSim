@@ -24,7 +24,7 @@ function printSetup(ctrl, world, scn)
     if p.eccm.agile_channels > 1
         eccm{end+1} = sprintf('frequency agility x%d (%.0f MHz steps)', p.eccm.agile_channels, p.eccm.agile_step/1e6);
     end
-    if p.eccm.slc, eccm{end+1} = 'sidelobe canceller'; end
+    if p.eccm.slc, eccm{end+1} = 'sidelobe canceler'; end
     if p.eccm.hoj, eccm{end+1} = 'home-on-jam'; end
     if ~isempty(eccm)
         fprintf('ECCM: %s\n', strjoin(eccm, ', '));

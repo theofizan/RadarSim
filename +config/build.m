@@ -13,7 +13,7 @@ function [p, scn] = build(scn, varargin)
     p = config.merge(p, scn.params);
     p = config.set(p, varargin{:});
     if p.eccm.slc
-        p.radar.aux_channel = true; % the canceller needs the auxiliary receiver
+        p.radar.aux_channel = true; % the canceler needs the auxiliary receiver
     end
     config.validate(p, scn);
 end

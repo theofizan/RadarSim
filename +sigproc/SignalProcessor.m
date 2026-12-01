@@ -7,7 +7,7 @@ classdef SignalProcessor < handle
 %   out = proc.process(cube, wf)   one dwell
 %
 %   Chain per dwell
-%     [sidelobe canceller] -> pulse compression -> [MTI] -> Doppler FFT (Hamming)
+%     [sidelobe canceler] -> pulse compression -> [MTI] -> Doppler FFT (Hamming)
 %     -> 2D CFAR (CA/GOCA/SOCA/OS) -> local peaks -> sidelobe blanking
 %     -> parabolic range interpolation, monopulse azimuth, SNR estimate
 %   Also measures the noise floor rise against calibration and a whole-map monopulse
@@ -24,7 +24,7 @@ classdef SignalProcessor < handle
     properties (SetAccess = private)
         cfg     % p.proc
         hw      % antenna constants (beamwidth, km)
-        slc     % sidelobe canceller on/off
+        slc     % sidelobe canceler on/off
         cal     % calibrated noise floor (median map power) per waveform mode
     end
     properties (Access = private)
@@ -79,8 +79,8 @@ classdef SignalProcessor < handle
             S = cube.sum;
             D = cube.del;
             if obj.slc && ~isempty(cube.aux)
-                S = sigproc.sidelobeCanceller(S, cube.aux);
-                D = sigproc.sidelobeCanceller(D, cube.aux);
+                S = sigproc.sidelobeCanceler(S, cube.aux);
+                D = sigproc.sidelobeCanceler(D, cube.aux);
             end
             if obj.use_mex
                 [ri, di, delta, ratio, snr, P, med, strobe] = processDwell_mex(S, D, obj.params(wf));

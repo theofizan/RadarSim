@@ -110,3 +110,16 @@ function testStaggeredPrfFillsBlindSpeed(tc)
     tc.verifyGreaterThan(stag.coverage, 80);
     tc.verifyEqual(height(stag.modes), 4);       % search, search_prf2, track, track_prf2
 end
+
+function testVideoRecording(tc)
+    % a short run recorded at 10 Hz: one frame per 0.1 s of simulated time
+    tc.assumeTrue(usejava('jvm'), 'Figures need the JVM.');
+    f = [tempname '.mp4'];
+    cleanup = onCleanup(@() delete(f));
+    runScenario('baseline', 'sim.duration', 1.5, 'sim.live_plot', false, 'sim.make_plots', false, ...
+        'sim.verbose', false, 'sim.video', f);
+    tc.assertTrue(exist(f, 'file') == 2);
+    v = VideoReader(f);
+    tc.verifyEqual(v.FrameRate, 10, 'AbsTol', 0.01);
+    tc.verifyEqual(v.Duration, 1.5, 'AbsTol', 0.25);
+end

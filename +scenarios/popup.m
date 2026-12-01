@@ -7,7 +7,7 @@ function scn = popup()
 %   Sea state 2 clutter is handled with a range-only OS-CFAR and a 3-pulse MTI.
 %
 %   Try: set the Popup's speed to 250 m/s. That is the MTI's first blind speed (2 x 124.9 m/s
-%   closing): its Doppler aliases to zero, the canceller removes it along with the clutter and
+%   closing): its Doppler aliases to zero, the canceler removes it along with the clutter and
 %   it is never detected. Two fixes: 'proc.mti', 'none' (at the cost of more clutter false
 %   alarms), or staggered PRFs, 'waveform.modes.search.PRF', [5e3 5.6e3] and the same for
 %   'waveform.modes.track.PRF': the 5.6 kHz dwells have different blind speeds and see it

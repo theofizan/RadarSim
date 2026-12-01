@@ -41,7 +41,7 @@ scene.target('name', 'A', 'range', 18e3, 'az', -10, 'speed', 200, 'heading', 170
 scene.target('name', 'B', 'waypoints_polar', [0 12e3 20; 8 10e3 5; 15 11e3 -5], 'swerling', 1)
 ```
 
-or write it as JSON (`examples/scenarios/harbour.json` shows the format) and run `runScenario('my_case.json')`.
+or write it as JSON (`examples/scenarios/harbor.json` shows the format) and run `runScenario('my_case.json')`.
 
 ## 3. Sea clutter and the CFAR
 
@@ -74,7 +74,7 @@ T2 carries a 40 dB self-screening jammer:
 - T2 is never detected; its burn-through range is 3.5 km.
 - Home-on-jam keeps an angle-only track on the strobe instead (the dashed bearing on the PPI).
 
-For a stand-off jammer, compare runs with and without the sidelobe canceller:
+For a stand-off jammer, compare runs with and without the sidelobe canceler:
 
 ```matlab
 a = runScenario('soj', 'eccm.slc', false, 'sim.live_plot', false);

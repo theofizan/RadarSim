@@ -76,11 +76,11 @@ function testPointTargetEndToEnd(tc)
     tc.verifyLessThanOrEqual(numel(out.dets), 2); % no sidelobe detections
 end
 
-function testSidelobeCancellerRemovesAuxComponent(tc)
+function testSidelobeCancelerRemovesAuxComponent(tc)
     rng(5);
     j = util.complexNoise(16, 400);
     x = 0.01*util.complexNoise(16, 400) + (3 - 2j) * j;
-    [y, w] = sigproc.sidelobeCanceller(x, j);
+    [y, w] = sigproc.sidelobeCanceler(x, j);
     tc.verifyEqual(w, 3 - 2j, 'AbsTol', 0.01);
     tc.verifyLessThan(sum(abs(y(:)).^2), 1e-3 * sum(abs(x(:)).^2));
 end

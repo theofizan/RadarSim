@@ -33,7 +33,7 @@ p.radar.pol = 'HH';               % polarization, 'HH' or 'VV'
 p.radar.beamwidth = 3;            % 3 dB azimuth beamwidth (deg)
 p.radar.sidelobe_dB = -30;        % one-way sidelobe level (dB below peak)
 p.radar.km = 1.6;                 % monopulse slope (difference/sum per beamwidth)
-p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceller
+p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceler
 p.radar.aux_gain_dB = -20;        % auxiliary gain relative to the mainlobe peak (one-way)
 
 % receiver impairments, all off by default (scene.receiverImpairments); the processor does
@@ -63,7 +63,7 @@ p.waveform.assign.track = 'track';     % mode used by track revisit dwells
 p.waveform.assign.hoj = 'track';       % mode used by home-on-jam dwells
 
 %% Signal processor
-p.proc.mti = 'none';              % 'none', '2pulse' or '3pulse' canceller before the Doppler FFT
+p.proc.mti = 'none';              % 'none', '2pulse' or '3pulse' canceler before the Doppler FFT
 p.proc.notch_v = 0;               % no detections within +/- this closing velocity (m/s), 0 = off
 p.proc.cfar.type = 'CA';          % 'CA', 'GOCA', 'SOCA' or 'OS'
 p.proc.cfar.pfa = 1e-6;           % design false alarm probability per cell
@@ -112,7 +112,7 @@ p.track.init_vel_sigma = 50;      % initial velocity uncertainty per axis (m/s)
 %% ECCM
 p.eccm.agile_channels = 1;        % > 1: hop the carrier each dwell over this many channels
 p.eccm.agile_step = 10e6;         % agile channel spacing (Hz)
-p.eccm.slc = false;               % sidelobe canceller (turns on radar.aux_channel)
+p.eccm.slc = false;               % sidelobe canceler (turns on radar.aux_channel)
 p.eccm.hoj = false;               % home-on-jam: angle-only track on the jam strobe
 p.eccm.hoj_thr_dB = 10;           % noise floor rise that counts as a jammed beam
 p.eccm.hoj_contrast_dB = 6;       % strobe must also be this far above the scan median
@@ -130,9 +130,12 @@ p.env.multipath = false;          % four-ray sea surface lobing on targets (uses
 p.sim.duration = 15;              % simulated time (s)
 p.sim.seed = 1;                   % random seed ([] leaves the generator alone)
 p.sim.live_plot = true;           % live PPI display while running (MATLAB desktop only)
-p.sim.live_interval = 0.5;        % simulated seconds between live display refreshes
-p.sim.display = 'ppi';            % live display: 'ppi' or 'console' (PPI, range-Doppler,
-                                  % A-scope, beam timeline and track table)
+p.sim.live_interval = 0.1;        % simulated seconds between display/video frames (10 Hz)
+p.sim.display = 'ppi';            % live display: 'ppi' (PPI, range-Doppler, beam timeline) or
+                                  % 'console' (adds an A-scope and a live track table)
+p.sim.video = '';                 % file name to record the run as a video, e.g. 'run.mp4'
+p.sim.video_fps = 10;             % video playback rate; 10 with a 0.1 s interval = real time
+p.sim.video_size = [1280 720];    % video frame size (pixels)
 p.sim.make_plots = true;          % result figures at the end
 p.sim.verbose = true;             % print the setup and results
 p.sim.clutter_diag = false;       % clutter-only dwells: CNR and amplitude statistics vs the model

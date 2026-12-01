@@ -4,7 +4,7 @@
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(root);
 
-scn.name = 'harbour_patrol';
+scn.name = 'harbor_patrol';
 scn.description = 'Two patrol boats and a helicopter near a coastline, sea state 2, VV.';
 
 % geometry in meters: x east, y north, radar at the origin looking north

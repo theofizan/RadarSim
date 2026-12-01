@@ -6,7 +6,7 @@ function scn = fromFile(file)
 %   scene.target / scene.jammer, and "params" is merged over config.defaults:
 %
 %   {
-%     "name": "harbour",
+%     "name": "harbor",
 %     "description": "Two boats and a helicopter",
 %     "targets": [
 %       {"name": "Boat1", "path": [[-4000, 6000], [2000, 6000]], "speed": 15, "rcs": 20, "alt": 4},

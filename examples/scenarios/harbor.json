@@ -1,6 +1,6 @@
 {
-  "name": "harbour",
-  "description": "Two patrol boats and a helicopter off a harbour entrance, sea state 2, VV, from a 30 m tower.",
+  "name": "harbor",
+  "description": "Two patrol boats and a helicopter off a harbor entrance, sea state 2, VV, from a 30 m tower.",
   "targets": [
     {"name": "Boat1", "path": [[-4000, 6000], [2000, 6000], [2000, 9000]], "speed": 15, "rcs": 20, "alt": 4},
     {"name": "Boat2", "range": 8000, "az": 30, "speed": 12, "heading": 270, "rcs": 10, "alt": 3},

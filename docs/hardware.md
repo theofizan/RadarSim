@@ -28,7 +28,7 @@ cube = fe.noiseOnly(dwell, wf)         % transmitter off: noise floor reference 
 1. **Range zero.** Receive sample 1 must line up with the start of the transmitted pulse. Measure the fixed trigger-to-ADC delay with a cabled loopback (TX → attenuator → RX) or a corner reflector at a known range, then shift it out.
 2. **Noise normalization.** The CFAR thresholds and SNR estimates assume unit noise power per sample. Capture a noise-only dwell (transmitter off or input terminated) and divide by its rms. `HardwareTemplate.calibrateNoise` does this. The processor's own `calibrate` step then sets the noise-floor reference for each mode.
 3. **Monopulse.** The amplitude and phase of Δ relative to Σ must be matched across the band, and the slope `km` measured: scan the beam across a boresight source or reflector and fit real(Δ/Σ) against the offset angle.
-4. **Auxiliary channel** (sidelobe canceller only). It must be phase-coherent with the main channels. The canceller estimates its own weight each dwell, so no gain matching is needed.
+4. **Auxiliary channel** (sidelobe canceler only). It must be phase-coherent with the main channels. The canceler estimates its own weight each dwell, so no gain matching is needed.
 5. **Transmit leakage.** The processor ignores samples during transmit (`wf.tau`) and the CFAR excludes the blind zone. Strong leakage that extends past the pulse needs extra blanking.
 
 ## Simulating an imperfect receiver

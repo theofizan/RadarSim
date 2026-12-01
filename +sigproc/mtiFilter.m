@@ -1,5 +1,5 @@
 function y = mtiFilter(y, type) %#codegen
-%MTIFILTER Pulse canceller across slow time (rows): 'none', '2pulse' [1 -1] or '3pulse' [1 -2 1].
+%MTIFILTER Pulse canceler across slow time (rows): 'none', '2pulse' [1 -1] or '3pulse' [1 -2 1].
 %   Output has 1 or 2 fewer pulses.
 %
 %   Ref: [Richards14] ch. 5, [Skolnik08] ch. 2 (docs/references.md)

@@ -1,7 +1,7 @@
 %% Jamming Sweep
 % Baseline targets with no jamming, a self screening jammer (SSJ on T2) and a stand-off jammer
 % (SOJ at 45 km, 0 deg) over J/N, then the ECCM options (frequency agility, sidelobe
-% canceller, home-on-jam) and one SSJ case in sea state 3 clutter. Reports track coverage
+% canceler, home-on-jam) and one SSJ case in sea state 3 clutter. Reports track coverage
 % and search Pd per target, noise floor rise, burn-through range, jam strobe bearing error
 % and the home-on-jam angle track.
 close all; clear; clc;
@@ -111,7 +111,7 @@ for g = 1:numel(groups)
     title(gtitles{g});
     legend(cases(groups{g},1), 'Location', 'southoutside');
 end
-sgtitle('ECCM: Frequency Agility, Sidelobe Canceller, Home-on-Jam');
+sgtitle('ECCM: Frequency Agility, Sidelobe Canceler, Home-on-Jam');
 
 figs(end+1) = figure('Position', [50 50 900 450]);
 for i = [14 15 16]

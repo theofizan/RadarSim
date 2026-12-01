@@ -10,14 +10,14 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 
 - **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, an optional auxiliary channel, and optional receiver impairments (ADC quantization and clipping, I/Q imbalance, DC offset, monopulse channel mismatch).
 - **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. A mode can also use staggered PRFs, cycling dwell to dwell to fill MTI blind speeds. Frequency agility is also handled here.
-- **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceller and the jam strobe measurement also live here. The numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled version is verified identical to the MATLAB code.
+- **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceler and the jam strobe measurement also live here. The numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled version is verified identical to the MATLAB code.
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for maneuvering targets, with chi-square gating and nearest-neighbor association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
 - **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It also adds home-on-jam dwells and enforces a per-frame track dwell budget.
 - **Configuration** (`+config`) keeps every parameter in one documented file. Scenarios override parts of it, and any run can override any parameter by dotted path, e.g. `'proc.cfar.type', 'OS'`. Typos are caught and the closest valid name is suggested.
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 64 unit, integration, end-to-end and code-quality tests (`runTests`).
+- **Tests:** 65 unit, integration, end-to-end and code-quality tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -100,7 +100,7 @@ Every parameter lives in [`+config/defaults.m`](+config/defaults.m) with a comme
 | `proc` | MTI, clutter notch, CFAR type, Pfa and window, sidelobe blanking, beam merge, compiled core |
 | `sched` | search sector and beam spacing, beams per segment, track azimuth limit, revisit mode and budget |
 | `track` | filter (CV or IMM), process noise, measurement accuracy, gate, confirm/delete rules, initiation |
-| `eccm` | frequency agility, sidelobe canceller, home-on-jam |
+| `eccm` | frequency agility, sidelobe canceler, home-on-jam |
 | `env` | sea state, reflectivity model, wind direction, multipath |
 | `sim` | duration, seed, live display (PPI or console), plotting, diagnostics |
 
@@ -152,7 +152,7 @@ The same scenario can be written as a JSON file and run directly. This is handy 
 
 ```json
 {
-  "name": "harbour",
+  "name": "harbor",
   "targets": [
     {"name": "Boat1", "path": [[-4000, 6000], [2000, 6000], [2000, 9000]], "speed": 15, "rcs": 20, "alt": 4},
     {"name": "Helo", "waypoints_polar": [[0, 9000, -10], [15, 9300, -2], [30, 9600, 6]], "swerling": 1},
@@ -163,7 +163,7 @@ The same scenario can be written as a JSON file and run directly. This is handy 
 ```
 
 ```matlab
-runScenario('examples/scenarios/harbour.json')
+runScenario('examples/scenarios/harbor.json')
 scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 ```
 
@@ -176,7 +176,7 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `crossing` | two aircraft crossing within ~300 m, plus an overtaking pair on one bearing (association) |
 | `maneuver` | a fighter in a 6 g turn and a helicopter flying a box (paths), a target that doubles its speed (waypoints); the IMM filter holds what a low-q CV filter drops |
 | `ssj` | 40 dB self-screening jammer on T2, with home-on-jam |
-| `soj` | 60 dB stand-off jammer at 45 km, with sidelobe canceller and home-on-jam |
+| `soj` | 60 dB stand-off jammer at 45 km, with sidelobe canceler and home-on-jam |
 | `popup` | Swerling 1 sea skimmer and pop-up appearing mid-run, faster than the unambiguous velocity (aliased Doppler, MTI blind speeds) |
 | `formation` | two-ship formations: resolved in range, unresolved in angle |
 | `raid` | sixteen aircraft in four groups; adaptive track revisits keep the search going |
@@ -197,6 +197,10 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |
 | `examples/scenario_summary.m` | runs every scenario and prints one summary table (a quick regression check) |
 | `examples/make_docs_figures.m` | regenerates the figures in this README |
+
+**Videos.** `runScenario('ssj', 'sim.video', 'ssj.mp4')` records the run at 10 Hz of simulated time and plays back in real time. Each frame has the PPI with the beam footprints of that frame, the range-Doppler map of the most interesting dwell, the beam timeline and a status header. Every graphics object is created once and only its data is replaced, so recording adds little to a run. On a desktop the window is shown while recording, because capturing a visible window is fastest.
+
+![Video frame](docs/img/video_frame.png)
 
 Live display: `runScenario('raid', 'sim.display', 'console')` opens an operator console with the PPI, the latest range-Doppler map, an A-scope, a beam timeline and a live track table.
 
@@ -238,7 +242,7 @@ Other tools: `metrics.performance('baseline')` prints the design numbers for eve
 | `popup` | 3 / 3 | 100% | 0 | 0.03 | confirmed within ~0.5 s of appearing |
 | `raid` | 16 / 16 | 91% | 0 | 0.08 | adaptive revisits use 10% of radar time on tracking; revisiting every frame takes 60% and holds only 13 / 16 |
 | `sea_clutter` | 6 / 6 | 100% | 1 | 0.08 | sea state 3, boat included |
-| `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceller removes the 60 dB SOJ |
+| `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceler removes the 60 dB SOJ |
 | `ssj` | 4 / 5 | 0% (T2) | 0 | 0.08 | T2 hidden (burn-through 3.5 km); home-on-jam holds its bearing to 0.36° RMS |
 
 The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false detections per dwell, which is what the noise-limited cases measure. Run times are 2–5× real time on a laptop (clutter scenarios are the slowest).
@@ -253,7 +257,7 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
   | SSJ 40 dB on T2 | 3.5 / 3.5 km | 100 0 100 100 100 | 100 0 100 100 100 |
   | SSJ 50 dB on T2 | 1.1 / 1.1 km | 100 0 100 100 0 | 100 0 100 100 0 |
   | SOJ 60 dB | – | 100 100 79 100 0 | 100 100 100 100 0 |
-  | SOJ 60 dB + sidelobe canceller | – | 100 100 100 100 100 | 100 100 100 100 100 |
+  | SOJ 60 dB + sidelobe canceler | – | 100 100 100 100 100 | 100 100 100 100 100 |
   | SSJ 40 dB + agility ×8 | 3.5 / 3.5 km | 100 100 100 100 100 | 100 100 100 100 100 |
 
   `examples/sea_state_sweep.m` uses the original processing (2-D CA-CFAR window, no MTI). It reproduces the original's clutter-limited false alarm rates and its measured CFAR Pfa:

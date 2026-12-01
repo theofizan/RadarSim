@@ -32,7 +32,7 @@ Function help headers cite these by key, e.g. `Ref: [Rohling83]`. The **Used in*
 | **[Pierson64]** | W. J. Pierson, L. Moskowitz, "A proposed spectral form for fully developed wind seas based on the similarity theory of S. A. Kitaigorodskii," *J. Geophys. Res.*, vol. 69, no. 24, pp. 5181–5190, 1964. | Peak wavelength of the clutter texture (`scene.sea.setup`) |
 | **[Ament53]** | W. S. Ament, "Toward a theory of reflection by a rough surface," *Proc. IRE*, vol. 41, no. 1, pp. 142–146, 1953. | Rough surface reflection factor (`scene.sea.pathFactor`) |
 | **[Swerling60]** | P. Swerling, "Probability of detection for fluctuating targets," *IRE Trans. Inf. Theory*, vol. IT-6, no. 2, pp. 269–308, 1960. | RCS fluctuation models (`scene.Scene`) |
-| **[Applebaum76]** | S. P. Applebaum, "Adaptive arrays," *IEEE Trans. Antennas Propag.*, vol. AP-24, no. 5, pp. 585–598, 1976. | Sidelobe canceller (`sigproc.sidelobeCanceller`) |
+| **[Applebaum76]** | S. P. Applebaum, "Adaptive arrays," *IEEE Trans. Antennas Propag.*, vol. AP-24, no. 5, pp. 585–598, 1976. | Sidelobe canceler (`sigproc.sidelobeCanceler`) |
 | **[Lewis82]** | B. L. Lewis, F. F. Kretschmer, "Linear frequency modulation derived polyphase pulse compression codes," *IEEE Trans. Aerosp. Electron. Syst.*, vol. AES-18, no. 5, pp. 637–641, 1982. | P4 code (`waveform.codePhase`) |
 
 ## Notes on the models

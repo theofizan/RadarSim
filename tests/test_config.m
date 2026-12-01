@@ -91,7 +91,7 @@ end
 
 function testJsonExampleLoads(tc)
     root = fileparts(fileparts(mfilename('fullpath')));
-    [p, scn] = config.build(fullfile(root, 'examples', 'scenarios', 'harbour.json'));
+    [p, scn] = config.build(fullfile(root, 'examples', 'scenarios', 'harbor.json'));
     tc.verifyEqual(numel(scn.targets), 4);
     tc.verifyEqual(p.proc.cfar.guard, [2 0]);
     tc.verifyEqual(p.sched.revisit, 'adaptive');

@@ -86,10 +86,12 @@ function res = runScenario(scn, varargin)
     console = live && strcmp(p.sim.display, 'console');
     if console
         con = viz.Console(world, ctrl, scn);
-        fig = con.fig;
-    elseif live
-        fig = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
-        ax = axes(fig);
+    end
+    show = [];   % fast live display and/or video (viz.RunDisplay)
+    if (live && ~console) || ~isempty(p.sim.video)
+        % on a desktop the video window is shown: capturing a visible window is much faster
+        show = viz.RunDisplay(world, ctrl, scn, 'visible', usejava('desktop'), 'video', p.sim.video, ...
+            'fps', p.sim.video_fps, 'period', p.sim.live_interval, 'size', p.sim.video_size);
     end
 
     t = 0;
@@ -124,15 +126,23 @@ function res = runScenario(scn, varargin)
             jaz = arrayfun(@(k) world.jammerAz(k, t), 1:numel(world.jammers));
             hoj_log(end+1,:) = [t, frame.hoj_az, jaz]; %#ok<AGROW>
         end
-        if live && isvalid(fig) && t - t_plot >= p.sim.live_interval
-            if console
-                con.update(frame, t, det_log);
-            else
-                viz.ppi(ax, world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
-                    ctrl.lastScan(), frame.hoj_az);
-            end
+        if ~isempty(show)
+            show.update(frame, t, det_log);
+        end
+        if console && con.isOpen() && t - t_plot >= p.sim.live_interval
+            con.update(frame, t, det_log);
             drawnow limitrate;
             t_plot = t;
+        end
+    end
+    if ~isempty(show)
+        show.update(frame, t, det_log, true); % last frame
+        show.close();
+        if ~isempty(p.sim.video) && p.sim.verbose
+            fprintf('Video: %s (%d frames at %g fps)\n', p.sim.video, show.frames, p.sim.video_fps);
+        end
+        if strcmp(show.fig.Visible, 'off')
+            close(show.fig);
         end
     end
 
@@ -197,11 +207,7 @@ function res = runScenario(scn, varargin)
 
     % ---- figures
     if p.sim.make_plots
-        if live && ~console && isvalid(fig)
-            f = fig;
-        else
-            f = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
-        end
+        f = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
         viz.ppi(gca(f), world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
             ctrl.lastScan(), hoj_az);
         if ~isempty(example)

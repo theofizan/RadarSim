@@ -10,7 +10,7 @@
 %   crossing     - Crossing and overtaking pairs
 %   maneuver     - Turning and accelerating targets
 %   ssj          - Self screening jammer with home-on-jam
-%   soj          - Stand-off jammer with sidelobe canceller and home-on-jam
+%   soj          - Stand-off jammer with sidelobe canceler and home-on-jam
 %   popup        - Late, fast, fluctuating targets over the sea
 %   formation    - Closely spaced targets, range and angle resolution
 %   raid         - Sixteen aircraft in four groups, adaptive revisits

@@ -1,4 +1,5 @@
 % VIZ Figures.
+%   RunDisplay         - Fast live display and MP4 video of a run (10 Hz)
 %   Console            - Live operator console (PPI, range-Doppler, A-scope, timeline, tracks)
 %   ScenarioEditor     - Draw target paths with the mouse, save as JSON or run
 %   ppi                - Plan position display
