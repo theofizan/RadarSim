@@ -50,7 +50,7 @@ These structs are the contracts between modules. Anything that produces or consu
 | `mode` | waveform mode name (key into the `WaveformManager`) |
 | `freq_offset` | carrier offset for this dwell (Hz), used for frequency agility |
 | `track_id` | track being revisited, `NaN` otherwise |
-| `duration` | dwell length (s) |
+| `duration` | time the dwell occupies (s): the CPI `wf.duration`, or `sched.dwell_slot` if longer (fixed dwell clock) |
 
 ### Waveform (`waveform.design`)
 
@@ -85,6 +85,8 @@ cube = fe.noiseOnly(dwell, wf)         % receiver noise, transmitter off (noise 
 ```
 
 Any object with these two methods can drive the radar ([hardware.md](hardware.md) has the details). `frontend.Recorder` wraps a front end and keeps every cube it returns. `frontend.Replay` serves recorded cubes back in order. `examples/record_and_replay.m` records a simulated run, replays it into a fresh controller and checks that the tracks are identical. A hardware driver would implement the same two methods: set up the exciter from `wf.tx`, `dwell.freq_offset` and `dwell.az`, then return the digitized channels in cube format.
+
+The C++ port ([cpp_port.md](cpp_port.md)) keeps the same boundary: `radarsim::FrontEnd` has the same two methods, and `ReplayFrontEnd` and the `SdrFrontEnd` skeleton implement it. Cubes the radio records (`.npy`) come back into MATLAB with `frontend.loadRecording`, so field data runs through this reference implementation unchanged.
 
 ## Packages
 

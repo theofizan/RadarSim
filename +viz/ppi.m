@@ -60,7 +60,7 @@ function ppi(ax, world, tracks, det_log, t, search_az, R_max, scan, hoj_az)
         p = scene.targetState(tg, tt);
         hT = plot(ax, p(1,:)/1e3, p(2,:)/1e3, 'k--');
         plot(ax, p(1,end)/1e3, p(2,end)/1e3, 'k^', 'MarkerFaceColor', 'k', 'HandleVisibility', 'off');
-        text(ax, p(1,end)/1e3 + 0.4, p(2,end)/1e3, tg.name, 'FontSize', 8);
+        text(ax, p(1,end)/1e3 + 0.025*Rk, p(2,end)/1e3, tg.name, 'FontSize', 8);
     end
     if ~isempty(hT)
         h(end+1) = hT; names{end+1} = 'Truth';
@@ -87,7 +87,7 @@ function ppi(ax, world, tracks, det_log, t, search_az, R_max, scan, hoj_az)
                 plot(ax, [hh(end,2) lead(1)]/1e3, [hh(end,4) lead(2)]/1e3, 'r-', 'LineWidth', 0.75, ...
                     'HandleVisibility', 'off');
             end
-            text(ax, hh(end,2)/1e3 - 0.4, hh(end,4)/1e3 - 0.6, sprintf('%d', tracks(k).id), ...
+            text(ax, hh(end,2)/1e3 - 0.025*Rk, hh(end,4)/1e3 - 0.035*Rk, sprintf('%d', tracks(k).id), ...
                 'Color', [0.7 0 0], 'FontSize', 7, 'HorizontalAlignment', 'right');
         else
             hN = plot(ax, hh(:,2)/1e3, hh(:,4)/1e3, 'g.');

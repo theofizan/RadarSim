@@ -41,7 +41,7 @@ function wf = design(m, hw, name)
     wf.lambda = hw.lambda;
     wf.v_unamb = m.PRF * hw.lambda / 4;     % +/- (m/s)
     wf.v_res = hw.lambda / (2 * wf.duration);
-    fd = (-wf.M/2:wf.M/2-1) * m.PRF / wf.M;
+    fd = ((0:wf.M-1) - floor(wf.M/2)) * m.PRF / wf.M;  % fftshift order: zero Doppler at bin floor(M/2)+1
     wf.vel = fd * hw.lambda / 2;            % closing velocity of each Doppler bin (m/s)
     wf.duty = m.tau * m.PRF;
 

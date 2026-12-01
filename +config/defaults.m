@@ -101,6 +101,9 @@ p.proc.use_mex = false;           % run the compiled processDwell_mex (tools/bui
 p.sched.search_sector = [-45 45]; % search azimuth limits (deg)
 p.sched.beam_spacing = [];        % search beam spacing (deg), [] = one beamwidth
 p.sched.beams_per_segment = 8;    % search beams between each round of track dwells
+p.sched.dwell_slot = 0;           % fixed dwell clock (s): every dwell occupies max(CPI, dwell_slot),
+                                  % the rest being antenna step / settle and retune time; 0 = back
+                                  % to back CPIs, 0.1 = the 10 Hz dwell clock of a real-time port
 p.sched.max_track_az = 60;        % no track dwells beyond this azimuth (deg)
 p.sched.max_track_dwells = Inf;   % track dwells per frame; with more confirmed tracks than this,
                                   % the ones updated longest ago go first

@@ -55,8 +55,10 @@ function perf = performance(scn, varargin)
     end
     wf = wfm.forDwell('search');
     perf.beams = numel(sched.search_az);
-    perf.scan_time = perf.beams * wf.duration;
-    perf.frame_time = p.sched.beams_per_segment * wf.duration;
+    slot = max(wf.duration, p.sched.dwell_slot);
+    perf.dwell_rate = 1 / slot;
+    perf.scan_time = perf.beams * slot;
+    perf.frame_time = p.sched.beams_per_segment * slot;
 
     fprintf('\n=== Performance: %s ===\n', scn.name);
     fprintf('Single pulse SNR per sample, 1 m^2 at %.0f km: %.1f dB; extra losses assumed %.1f dB\n', ...
@@ -81,7 +83,7 @@ function perf = performance(scn, varargin)
         fprintf('  Pd %.2f (SNR %.1f dB)', [o.pd; m.snr_req_dB]);
         fprintf('\n');
         for r = 1:numel(o.rcs)
-            fprintf('  %6.1f m^2', o.rcs(r));
+            fprintf('  %6.3g m^2', o.rcs(r));
             for j = 1:numel(o.pd)
                 mark = ' ';
                 if m.R_det(r,j) > wf.R_amb
@@ -95,8 +97,8 @@ function perf = performance(scn, varargin)
             fprintf('  * beyond the %.1f km unambiguous range: detected, but at a folded range\n', wf.R_amb/1e3);
         end
     end
-    fprintf('\nSearch: %d beams, scan %.0f ms with no tracks; %d-beam segments of %.1f ms\n', ...
-        perf.beams, perf.scan_time*1e3, p.sched.beams_per_segment, perf.frame_time*1e3);
+    fprintf('\nSearch: %d beams, scan %.0f ms with no tracks; %d-beam segments of %.1f ms; %.1f dwells/s\n', ...
+        perf.beams, perf.scan_time*1e3, p.sched.beams_per_segment, perf.frame_time*1e3, perf.dwell_rate);
 
     if o.plot
         wf = perf.modes(1).wf;

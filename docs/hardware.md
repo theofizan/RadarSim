@@ -9,6 +9,13 @@ cube = fe.noiseOnly(dwell, wf)         % transmitter off: noise floor reference 
 
 [`+frontend/HardwareTemplate.m`](../+frontend/HardwareTemplate.m) is a commented skeleton of such a class. [`+frontend/Replay.m`](../+frontend/Replay.m) is a working one that plays back recorded cubes.
 
+The concrete hardware this project is heading for is the campus SDR radar. Three documents cover it:
+- [campus_radar.md](campus_radar.md): the design from the radio's limits
+- [cpp_port.md](cpp_port.md): the C++ radar side and its `SdrFrontEnd` driver skeleton
+- [field_validation.md](field_validation.md): the tests that will show it works
+
+The general notes below still apply.
+
 ## What each parameter means on hardware
 
 | Simulator | Hardware |

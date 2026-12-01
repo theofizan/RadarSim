@@ -17,6 +17,9 @@ function validate(p, scn)
     if p.radar.beamwidth <= 0
         error('config:invalid', 'radar.beamwidth must be positive.');
     end
+    if ~isscalar(p.sched.dwell_slot) || ~(p.sched.dwell_slot >= 0)
+        error('config:invalid', 'sched.dwell_slot must be a time >= 0 (s).');
+    end
     if numel(p.sched.search_sector) ~= 2 || diff(p.sched.search_sector) < 0
         error('config:invalid', 'sched.search_sector must be [az_min az_max] in degrees.');
     end

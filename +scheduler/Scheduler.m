@@ -23,7 +23,8 @@ classdef Scheduler < handle
 %     mode         waveform mode name
 %     freq_offset  carrier offset for this dwell (Hz, frequency agility)
 %     track_id     track being revisited (track dwells), else NaN
-%     duration     dwell length (s)
+%     duration     time the dwell occupies (s): the CPI (wf.duration), or sched.dwell_slot if
+%                  longer (fixed dwell clock)
 
     properties (SetAccess = private)
         search_az           % search beam azimuths (deg)
@@ -33,6 +34,7 @@ classdef Scheduler < handle
         revisit             % 'frame' or 'adaptive'
         revisit_sigma       % adaptive threshold (beamwidths)
         max_revisit_interval
+        dwell_slot          % fixed dwell clock (s), 0 = back to back
         num_dwells = 0
     end
     properties (Access = private)
@@ -54,6 +56,7 @@ classdef Scheduler < handle
             obj.revisit = p.sched.revisit;
             obj.revisit_sigma = p.sched.revisit_sigma;
             obj.max_revisit_interval = p.sched.max_revisit_interval;
+            obj.dwell_slot = p.sched.dwell_slot;
             obj.wfm = wfm;
         end
 
@@ -96,7 +99,7 @@ classdef Scheduler < handle
             dw.mode = wf.name;
             dw.freq_offset = obj.wfm.nextChannel();
             dw.track_id = track_id;
-            dw.duration = wf.duration;
+            dw.duration = max(wf.duration, obj.dwell_slot); % the CPI is wf.duration
         end
 
         function dw = makeCalDwell(obj, mode, t)
@@ -104,7 +107,7 @@ classdef Scheduler < handle
             wf = obj.wfm.get(mode);
             obj.num_dwells = obj.num_dwells + 1;
             dw = struct('id', obj.num_dwells, 'type', 'cal', 'az', 0, 't0', t, 'mode', mode, ...
-                'freq_offset', 0, 'track_id', NaN, 'duration', wf.duration);
+                'freq_offset', 0, 'track_id', NaN, 'duration', max(wf.duration, obj.dwell_slot));
         end
     end
 end

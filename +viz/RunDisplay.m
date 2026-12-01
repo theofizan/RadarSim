@@ -10,7 +10,9 @@ classdef RunDisplay < handle
 %     PPI         coverage, truth trails, recent search detections (last 2 s), confirmed
 %                 tracks with 10 s velocity leaders and IDs, tentative tracks, jam strobes,
 %                 home-on-jam bearing, and translucent footprints of the beams used in the
-%                 last frame (search gray, track orange, home-on-jam magenta)
+%                 last frame (search gray, track orange, home-on-jam magenta). In a video, a
+%                 frame that spans several ticks (a search segment on the 10 Hz dwell clock)
+%                 is replayed dwell by dwell with the running beam highlighted
 %     Range-Doppler  the frame's search dwell with the strongest detection, dB over noise
 %     Timeline    beam azimuth of every dwell in the last 2 s
 %   Header: scenario, time, confirmed tracks, dwells, radar time split.
@@ -58,7 +60,7 @@ classdef RunDisplay < handle
             if ~isempty(o.video)
                 try
                     obj.writer = VideoWriter(o.video, 'MPEG-4');
-                    obj.writer.Quality = 90;
+                    obj.writer.Quality = 97;   % thin markers ghost at lower quality
                 catch
                     obj.writer = VideoWriter(o.video, 'Motion JPEG AVI'); % no MPEG-4 encoder here
                 end
@@ -83,12 +85,18 @@ classdef RunDisplay < handle
                 return
             end
             reps = min(max(tk - obj.tick, 1), 10);
+            first = obj.tick + 1;
             obj.tick = tk;
             obj.draw(frame, t, det_log);
             if ~isempty(obj.writer)
-                img = getframe(obj.fig);
+                % a radar frame spanning several ticks (a search segment on the 10 Hz dwell
+                % clock) is replayed dwell by dwell: one image per tick, each showing the beam,
+                % range-Doppler map and timeline of the dwell that was running at that time
                 for i = 1:reps
-                    writeVideo(obj.writer, img);
+                    if reps > 1
+                        obj.showDwell(frame, (first + i - 1) * obj.period);
+                    end
+                    writeVideo(obj.writer, getframe(obj.fig));
                 end
                 obj.frames = obj.frames + reps;
             else
@@ -125,7 +133,8 @@ classdef RunDisplay < handle
                 plot(ax, r*sind(a), r*cosd(a), ':', 'Color', [0.85 0.85 0.85]);
             end
             obj.h.beams = patch(ax, 'Faces', [], 'Vertices', zeros(0, 2), 'FaceVertexCData', zeros(0, 3), ...
-                'FaceColor', 'flat', 'EdgeColor', 'none', 'FaceAlpha', 0.18);
+                'FaceColor', 'flat', 'EdgeColor', 'none', 'FaceAlpha', 'flat', ...
+                'FaceVertexAlphaData', zeros(0, 1), 'AlphaDataMapping', 'none');
             obj.h.strobe = plot(ax, NaN, NaN, '-', 'Color', [1 0 1], 'LineWidth', 2);
             obj.h.hoj = plot(ax, NaN, NaN, '--', 'Color', [0.6 0 0.6], 'LineWidth', 1.5);
             obj.h.dets = plot(ax, NaN, NaN, '.', 'Color', [0.3 0.5 0.9], 'MarkerSize', 6);
@@ -208,7 +217,8 @@ classdef RunDisplay < handle
                 V = [V; 0 0; Rk*sind(a(:)) Rk*cosd(a(:))]; %#ok<AGROW>
                 C(i,:) = cols(strcmp(d.type, {'search', 'track', 'hoj'}), :);
             end
-            set(obj.h.beams, 'Vertices', V, 'Faces', F, 'FaceVertexCData', C);
+            set(obj.h.beams, 'Vertices', V, 'Faces', F, 'FaceVertexCData', C, ...
+                'FaceVertexAlphaData', repmat(0.18, nd, 1));
 
             % truth
             n = numel(obj.world.targets);
@@ -289,17 +299,7 @@ classdef RunDisplay < handle
             if ~isempty(srch)
                 best = arrayfun(@(r) max([r.dets.snr, 0]), frame.dwells(srch));
                 [~, i] = max(best);
-                rec = frame.dwells(srch(i));
-                wf = ctrl.wfm.get(rec.dwell.mode);
-                if size(rec.P, 1) == size(obj.h.rd.CData, 1) && size(rec.P, 2) == size(obj.h.rd.CData, 2)
-                    set(obj.h.rd, 'CData', util.db(rec.P / ctrl.proc.cal.(wf.name)));
-                end
-                if isempty(rec.dets)
-                    set(obj.h.rddet, 'XData', NaN, 'YData', NaN);
-                else
-                    set(obj.h.rddet, 'XData', [rec.dets.vel], 'YData', [rec.dets.R]/1e3);
-                end
-                obj.h.rdtitle.String = sprintf('Range-Doppler, beam %+.0f deg (%s)', rec.dwell.az, rec.dwell.mode);
+                obj.showRangeDoppler(frame.dwells(srch(i)));
             end
 
             % timeline
@@ -314,6 +314,40 @@ classdef RunDisplay < handle
             obj.h.hdr.String = sprintf(['%s    t = %5.1f s    %d confirmed tracks    %d dwells    ' ...
                 'radar time: search %.0f%%  track %.0f%%  HOJ %.0f%%'], obj.name, t, numel(conf), ...
                 ctrl.sched.num_dwells, share);
+        end
+
+        function showDwell(obj, frame, tau)
+            % the frame as it stood at time tau: its running dwell's beam highlighted, that
+            % dwell's range-Doppler map, the timeline up to tau
+            t0 = arrayfun(@(r) r.dwell.t0, frame.dwells);
+            i = find(t0 <= tau - obj.period/2 + 1e-9, 1, 'last');
+            if isempty(i)
+                i = 1;
+            end
+            alpha = repmat(0.05, numel(frame.dwells), 1);
+            alpha(i) = 0.45;
+            set(obj.h.beams, 'FaceVertexAlphaData', alpha);
+            obj.showRangeDoppler(frame.dwells(i));
+            for c = 1:3
+                s = obj.tl(:,3) == c & obj.tl(:,1) <= tau;
+                set(obj.h.tl(c), 'XData', obj.tl(s,1), 'YData', obj.tl(s,2));
+            end
+            xlim(obj.h.ax_tl, [tau - 2, tau + 1e-6]);
+            obj.h.hdr.String = regexprep(obj.h.hdr.String, 't = +[\d.]+ s', sprintf('t = %5.1f s', tau));
+        end
+
+        function showRangeDoppler(obj, rec)
+            ctrl = obj.ctrl; %#ok<*PROPLC>
+            wf = ctrl.wfm.get(rec.dwell.mode);
+            if size(rec.P, 1) == size(obj.h.rd.CData, 1) && size(rec.P, 2) == size(obj.h.rd.CData, 2)
+                set(obj.h.rd, 'CData', util.db(rec.P / ctrl.proc.cal.(wf.name)));
+            end
+            if isempty(rec.dets)
+                set(obj.h.rddet, 'XData', NaN, 'YData', NaN);
+            else
+                set(obj.h.rddet, 'XData', [rec.dets.vel], 'YData', [rec.dets.R]/1e3);
+            end
+            obj.h.rdtitle.String = sprintf('Range-Doppler, beam %+.0f deg (%s)', rec.dwell.az, rec.dwell.type);
         end
     end
 end

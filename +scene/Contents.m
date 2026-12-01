@@ -6,5 +6,7 @@
 %   antennaGain  - One-way antenna power pattern
 %   bandNoise    - Band-limited complex noise
 %   receiverImpairments - ADC quantization/clipping, I/Q imbalance, DC, monopulse mismatch
+%   gpsTarget    - Truth target from a GPS log, in radar coordinates (field validation)
+%   ground.*     - Land clutter: setup, clutter, cnrCompressed (constant gamma + discretes)
 %   sea.*        - Sea clutter: setup, sigma0, profile, clutter, folds, cnrCompressed,
 %                  profileTable, pathFactor, kPdf

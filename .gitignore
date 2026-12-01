@@ -20,3 +20,8 @@ desktop.ini
 
 # packaged toolbox
 *.mltbx
+
+# C++ build trees
+build/
+build-*/
+cpp/build*/

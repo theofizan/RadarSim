@@ -6,9 +6,9 @@ function scn = campus()
 %   0.02-0.05 m^2), three pedestrians on a walkway, a cyclist and a car on the ring road.
 %   The scene adds constant-gamma ground clutter, 25 bright stationary discretes (buildings,
 %   light poles) and the direct transmit leakage; the zero-Doppler canceler, a 0.4 m/s
-%   Doppler notch and a range-only CFAR separate the movers from all of it. Walkers at
-%   1.4 m/s need the 0.32 m/s velocity resolution of the 82 ms dwell: with coarser
-%   resolution the clutter's Doppler skirt (Hamming mainlobe, +/- 2 bins) buries them.
+%   Doppler notch and a range-only CFAR separate the movers from all of it. The 82 ms dwell's
+%   Doppler gain carries the drones (256 pulses lose them); windblown foliage is the walkers'
+%   limit ('env.ground.spread_mps', 0.6 loses them). docs/campus_radar.md has the numbers.
 %   Try: runScenario('campus', 'sim.display', 'console'), viz.AntennaExplorer('campus'),
 %   metrics.performance('campus').
 scn.name = 'campus';

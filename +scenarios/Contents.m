@@ -14,3 +14,4 @@
 %   popup        - Late, fast, fluctuating targets over the sea
 %   formation    - Closely spaced targets, range and angle resolution
 %   raid         - Sixteen aircraft in four groups, adaptive revisits
+%   campus       - SDR radar on a rooftop: drones, walkers, a cyclist and a car over ground clutter

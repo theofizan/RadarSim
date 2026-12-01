@@ -4,3 +4,4 @@
 %   hammingWindow       - Hamming window
 %   complexNoise        - Unit-power complex Gaussian noise
 %   constants           - Physical constants
+%   writeNpy, readNpy   - NumPy .npy arrays (golden vectors, radio recordings)

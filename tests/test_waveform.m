@@ -50,6 +50,20 @@ function testDopplerAxis(tc)
     tc.verifyEqual(wf.R_max, wf.num_samples * tc.TestData.hw.dR);
 end
 
+function testDopplerAxisFollowsFftshift(tc)
+    % wf.vel must label the fftshifted Doppler bins: zero Doppler at bin floor(M/2)+1, for odd
+    % pulse counts too, and a tone at bin k of the FFT lands on the bin wf.vel calls k*PRF/M
+    for M = [31 32]
+        wf = waveform.design(waveform.mode('PRF', 4e3, 'pulses', M), tc.TestData.hw, 'x');
+        tc.verifyEqual(wf.vel(floor(M/2)+1), 0, sprintf('M = %d', M));
+        k = 3;
+        y = exp(2j*pi*k*(0:M-1)'/M);
+        [~, b] = max(abs(fftshift(fft(y))));
+        tc.verifyEqual(wf.vel(b), k * wf.PRF / M * tc.TestData.hw.lambda / 2, 'RelTol', 1e-12, ...
+            sprintf('M = %d', M));
+    end
+end
+
 function testModeValidation(tc)
     hw = tc.TestData.hw;
     tc.verifyError(@() waveform.checkMode(waveform.mode('B', 20e6), hw.fs, 'm'), 'config:invalid');

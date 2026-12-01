@@ -15,7 +15,7 @@ save_fig(viz.scenario('maneuver'), 'scenario_maneuver');
 save_fig(viz.waveforms(), 'waveforms');
 
 % runs: PPI (first figure), range-Doppler (second)
-runs = {'baseline', 'sea_clutter', 'ssj', 'maneuver', 'raid'};
+runs = {'baseline', 'sea_clutter', 'ssj', 'maneuver', 'raid', 'campus'};
 for k = 1:numel(runs)
     close all;
     res = runScenario(runs{k}, quiet{:});
@@ -38,5 +38,18 @@ for k = 1:numel(runs)
         end
     end
 end
+close all;
+
+% campus radar: design panels and one frame of the 10 Hz run video
+save_png = true;   % read by campus_design
+run(fullfile(root, 'examples', 'campus_design.m'));
+close all;
+vid = [tempname '.mp4'];
+runScenario('campus', quiet{:}, 'sim.make_plots', false, 'sim.video', vid, 'sim.duration', 12);
+v = VideoReader(vid);
+v.CurrentTime = 11;
+imwrite(readFrame(v), fullfile(out, 'video_campus.png'));
+clear v;
+delete(vid);
 close all;
 fprintf('Figures written to %s\n', out);

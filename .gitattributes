@@ -4,3 +4,8 @@
 *.png binary
 *.mat binary
 *.fig binary
+*.npy binary
+*.cfg text
+*.cpp text
+*.hpp text
+CMakeLists.txt text

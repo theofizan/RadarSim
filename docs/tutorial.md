@@ -119,3 +119,21 @@ run examples/record_and_replay.m
 ```
 
 This records the IQ cube of every dwell, then drives a new radar from the recording alone. The tracks come out identical, because the radar side depends only on the IQ. A hardware front end implements the same two methods; see [hardware.md](hardware.md) and `+frontend/HardwareTemplate.m`.
+
+## 8. The campus radar, the C++ port and the field
+
+```matlab
+metrics.performance('campus')            % the SDR radar's design numbers
+run examples/campus_design.m             % link budget, ADC dynamic range, range and Doppler response
+res = runScenario('campus', 'sim.video', 'campus.mp4');   % drones, walkers, a cyclist, a car
+viz.AntennaExplorer('campus')            % the 8-element array, its beams and monopulse
+```
+
+`scenarios.campus` is the radar this project is building: a 5.8 GHz software-defined radio on a rooftop, watching drones, people and cars over ground clutter on a 10 Hz dwell clock. Things to try:
+- `'radar.adc_headroom_dB', 60`: the ADC clips on the transmit leakage and the walkers are lost
+- `'env.ground.spread_mps', 0.6`: windy foliage spreads the clutter in Doppler over the walkers
+- `'waveform.modes.search.pulses', 256`: 6 dB less Doppler gain, and the drones are lost
+
+[campus_radar.md](campus_radar.md) explains each of these.
+
+The same radar runs in C++ (`cpp/`, [cpp_port.md](cpp_port.md)). After changing a MATLAB block, run `addpath tools; export_golden` and the C++ tests will say whether the port still agrees. [field_validation.md](field_validation.md) is the plan for the hardware. Its tools are `frontend.loadRecording`, `scene.gpsTarget` and `metrics.falseAlarmRate`, which take field data back into the MATLAB radar.

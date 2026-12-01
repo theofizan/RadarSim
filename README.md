@@ -4,26 +4,30 @@ A modular pulse-Doppler **search-and-track radar** simulator in MATLAB. The rada
 
 The code mirrors how a real radar is built. A **scene generator** produces the IQ a receiver would digitize. A **radar controller** turns that IQ into tracks without access to the truth; it contains the scheduler, waveform mode manager, signal processor and track manager. Because of this boundary, the radar side can later be driven by recorded or live hardware data with no changes.
 
+RadarSim also models the radar it is meant to become: a short-range **campus radar on a software-defined radio** (5.8 GHz, 20 MS/s, 12-bit ADC, two coherent channels, 1 W) detecting drones, people and cars over ground clutter ([docs/campus_radar.md](docs/campus_radar.md)). Its radar side is **ported to C++** and checked block by block against golden vectors from the MATLAB code ([docs/cpp_port.md](docs/cpp_port.md)). [docs/field_validation.md](docs/field_validation.md) lists the field tests, with pass/fail numbers, that will show the hardware works.
+
 ![PPI of the baseline scenario](docs/img/ppi_baseline.png)
 
 ## Features
 
-- **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. The front end models a Gaussian beam with monopulse, receiver noise from a link budget, an optional auxiliary channel, and optional receiver impairments (ADC quantization and clipping, I/Q imbalance, DC offset, monopulse channel mismatch).
+- **Scene generator** (`+scene`) covers targets with Swerling 0–4 fluctuation and four-ray sea multipath. Targets can fly constant velocity, timed waypoints or paths at a set speed, and can appear or disappear mid-run. Sea clutter uses NRL or GIT reflectivity, compound-Gaussian K-distributed amplitude with range folding, and a Gaussian Doppler spectrum, all set by the Douglas sea state. Self-screening and stand-off spot noise jammers are supported. For short-range land use there is constant-gamma ground clutter with stationary discretes, and direct transmit-to-receive leakage for full-duplex radios. The front end models the antenna (Gaussian beam, tapered aperture, linear array or a measured table, all with monopulse), receiver noise from a link budget, an optional auxiliary channel, and optional receiver impairments (ADC quantization and clipping, I/Q imbalance, DC offset, monopulse channel mismatch).
 - **Waveform mode manager** (`+waveform`) supports LFM, P4/Barker13 phase codes, LFM with stepped P4 phase, and stepped LFM. Each mode sets the pulse, PRF and pulses per dwell, and search, track and home-on-jam dwells can each use a different mode. A mode can also use staggered PRFs, cycling dwell to dwell to fill MTI blind speeds. Frequency agility is also handled here.
-- **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceler and the jam strobe measurement also live here. The numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled version is verified identical to the MATLAB code.
+- **Signal processor** (`+sigproc`) runs pulse compression, a 2- or 3-pulse MTI or a zero-Doppler canceler, the Doppler FFT, and 2-D CFAR (CA, GOCA, SOCA or OS) with closed-form thresholds. It then does range/Doppler sidelobe blanking, parabolic range interpolation and monopulse azimuth. The sidelobe canceler and the jam strobe measurement also live here. The numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled version is verified identical to the MATLAB code.
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form), or a two-model IMM for maneuvering targets, with chi-square gating and nearest-neighbor association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
-- **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It also adds home-on-jam dwells and enforces a per-frame track dwell budget.
+- **Scheduler** (`+scheduler`) runs the search raster and interleaves track revisits, either every frame or adaptively when a track's predicted uncertainty calls for one. It can also track while scanning on a fixed dwell clock (`sched.dwell_slot`, 10 Hz on the campus radar), add home-on-jam dwells, and enforce a per-frame track dwell budget.
 - **Configuration** (`+config`) keeps every parameter in one documented file. Scenarios override parts of it, and any run can override any parameter by dotted path, e.g. `'proc.cfar.type', 'OS'`. Typos are caught and the closest valid name is suggested.
-- **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
+- **Scenarios** (`+scenarios`) come as ten ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 70 unit, integration, end-to-end and code-quality tests (`runTests`).
+- **C++ port** (`cpp/`) covers the radar side in C++17: waveform design, the signal processor, beam merge, CV/IMM tracking, the scheduler and the controller. A GoogleTest suite checks it against golden vectors exported from MATLAB (`tools/export_golden.m`), and a skeleton front end lays out the radio driver.
+- **Field tools** take the radio's recordings (`.npy`) back into the MATLAB radar (`frontend.loadRecording`), turn GPS logs into truth targets (`scene.gpsTarget`), and count empty-scene false alarms (`metrics.falseAlarmRate`). The radio and the simulation share one configuration file (`config.toText` / `fromText`).
+- **Tests:** 87 MATLAB tests (`runTests`): unit, integration, end-to-end, code quality, and cross-checks against MathWorks toolbox implementations. There are also 26 C++ tests against the golden vectors.
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
 ## Quick start
 
-Requires MATLAB R2022a or newer and no toolboxes. MATLAB Coder is needed only for the optional C build. Clone the repository and run `setup`, or install a released `RadarSim-x.y.z.mltbx` (built by `tools/package_toolbox.m`) by double-clicking it.
+Requires MATLAB R2022a or newer and no toolboxes. MATLAB Coder is needed only for the optional C build. The cross-checks in `tests/test_crosscheck.m` use the Phased Array System, Radar and Sensor Fusion and Tracking toolboxes when they are installed and are skipped otherwise. The C++ port needs a C++17 compiler and CMake. Clone the repository and run `setup`, or install a released `RadarSim-x.y.z.mltbx` (built by `tools/package_toolbox.m`) by double-clicking it.
 
 ```matlab
 setup                                   % add the repo to the path
@@ -49,6 +53,38 @@ Targets tracked: 5 of 5
 Confirmed false tracks (RMS error > 500 m): 0
 ```
 
+## The campus radar
+
+`scenarios.campus` is the radar this project is building toward. An SDR on a 10 m rooftop drives 8-element patch arrays for transmit and receive. It scans ±45° in 8 beams on a 10 Hz dwell clock, against two small drones, three walkers, a cyclist and a car over ground clutter.
+
+```matlab
+metrics.performance('campus')                      % link budget, resolution, detection ranges
+run examples/campus_design.m                       % why this waveform (docs/img/campus_design.png)
+runScenario('campus', 'sim.video', 'campus.mp4')   % 20 s run, recorded at 10 Hz
+```
+
+![Campus run](docs/img/video_campus.png)
+
+| | |
+|---|---|
+| Radio | 5.8 GHz ISM, 20 MS/s, 12-bit ADC, 2 coherent receive channels, 1 W, full duplex with −60 dB isolation |
+| Waveform | 15 MHz LFM, 5 µs, PRF 12.5 kHz, 1024 pulses: 10 m and 0.32 m/s resolution, ±162 m/s unambiguous |
+| Detection range, Pd 0.9 | 0.5 km for a 0.02 m² drone, 1.1 km for a person, 2.2 km for a car (receive gate at 1.6 km) |
+| Processing | zero-Doppler canceler, range-only GOCA CFAR at Pfa 1e-7, IMM tracking while scanning |
+
+[docs/campus_radar.md](docs/campus_radar.md) derives these numbers from the radio's limits: the link budget, the ADC's dynamic range against the transmit leakage, and the waveform's ambiguity and Doppler resolution. It also lists what is still open, chiefly regulatory EIRP and a fast enough positioner.
+
+## C++ port
+
+`cpp/` holds the radar side in C++17: waveform design, the full signal processor, beam merge, CV and IMM tracking, the scheduler and the controller, plus a documented skeleton for the radio driver. `tools/export_golden.m` writes each block's output from the MATLAB code (int16 IQ, then range-Doppler map, CFAR peaks, detections and tracks), and a GoogleTest suite checks the C++ against it.
+
+```text
+cmake -S cpp -B build -G Ninja && cmake --build build && ctest --test-dir build
+build/radarsim_replay cpp/test/golden/campus       # per-block timing against the 100 ms dwell slot
+```
+
+One dwell (2 channels × 1024 pulses × 213 samples) takes 20 ms in single precision on one desktop core. [docs/cpp_port.md](docs/cpp_port.md) has the block diagram, the interface control table and the 10 Hz frame timeline. For every block, the table gives inputs, outputs, sizes, rates, state, golden file and test.
+
 ## How it fits together
 
 ```mermaid
@@ -70,23 +106,25 @@ Each frame is a segment of search beams, then track revisits (every confirmed tr
 runScenario.m        run a scenario and score it
 RadarController.m    the radar computer: scheduler + waveforms + processor + tracker
 setup.m, runTests.m
-+config/             defaults.m (every parameter, documented), build, set, merge, derive, validate
++config/             defaults.m (every parameter, documented), build, set, merge, derive, validate, preset, toText/fromText
 +scenarios/          one file per scenario, template.m, list, load, fromFile/toFile (JSON)
-+scene/              Scene (front end), target, jammer, receiver impairments, +sea/ clutter models
++scene/              Scene (front end), target, jammer, gpsTarget, receiver impairments, +sea/ and +ground/ clutter
 +antenna/            pattern models (Gaussian, aperture, array, measured table) and calibration
 +waveform/           mode, design, generate, export, WaveformManager
 +sigproc/            SignalProcessor, processDwell (code-gen core), rangeDoppler, cfar2d, cfarAlpha, ...
 +tracker/            TrackManager, AngleTracker, Kalman and IMM filter functions
 +scheduler/          Scheduler
-+frontend/           Recorder, Replay, HardwareTemplate
++frontend/           Recorder, Replay, HardwareTemplate, loadRecording (radio recordings)
 +metrics/            scoring, diagnostics, Pd/Pfa tests, performance calculator
 +viz/                Console, ScenarioEditor, ppi, scenario, timeline, waveforms, rangeDoppler, ...
 +util/               coordinates, dB, windows, constants
 examples/            quickstart, custom scenario, sweeps, Pd/Pfa, waveforms, impairments, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
-docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, roadmap.md, img/
+docs/                tutorial.md, architecture.md, hardware.md, campus_radar.md, cpp_port.md, field_validation.md,
+                     parameters.md, references.md, roadmap.md, img/
 tools/               make_param_docs.m (docs/parameters.md), build_mex.m (C / MEX of the processor core),
-                     package_toolbox.m (installable .mltbx)
+                     export_golden.m (C++ golden vectors), package_toolbox.m (installable .mltbx)
+cpp/                 C++17 port of the radar side: include/radarsim, src, test (GoogleTest + golden vectors), apps
 legacy/              the original single-file simulator
 ```
 
@@ -99,10 +137,10 @@ Every parameter lives in [`+config/defaults.m`](+config/defaults.m) with a comme
 | `radar` | carrier, sample rate, link budget (Pt, G, NF, losses), beamwidth, sidelobes, monopulse slope, height, polarization, auxiliary channel, receiver impairments |
 | `waveform` | waveform **modes** and which dwell type uses which |
 | `proc` | MTI, clutter notch, CFAR type, Pfa and window, sidelobe blanking, beam merge, compiled core |
-| `sched` | search sector and beam spacing, beams per segment, track azimuth limit, revisit mode and budget |
+| `sched` | search sector and beam spacing, beams per segment, dwell clock, track azimuth limit, revisit mode and budget |
 | `track` | filter (CV or IMM), process noise, measurement accuracy, gate, confirm/delete rules, initiation |
 | `eccm` | frequency agility, sidelobe canceler, home-on-jam |
-| `env` | sea state, reflectivity model, wind direction, multipath |
+| `env` | sea state, reflectivity model, wind direction, multipath, ground clutter |
 | `sim` | duration, seed, live display (PPI or console), plotting, diagnostics |
 
 Overrides are applied in this order: defaults, then scenario `params`, then name-value pairs passed to `runScenario`:
@@ -181,6 +219,7 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `popup` | Swerling 1 sea skimmer and pop-up appearing mid-run, faster than the unambiguous velocity (aliased Doppler, MTI blind speeds) |
 | `formation` | two-ship formations: resolved in range, unresolved in angle |
 | `raid` | sixteen aircraft in four groups; adaptive track revisits keep the search going |
+| `campus` | the SDR radar: drones, walkers, a cyclist and a car over ground clutter and transmit leakage; track while scan on a 10 Hz dwell clock |
 | `template` | annotated starting point |
 
 ## Examples
@@ -197,6 +236,7 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `examples/jamming_sweep.m` | SSJ/SOJ vs J/N and the ECCM options |
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |
 | `examples/scenario_summary.m` | runs every scenario and prints one summary table (a quick regression check) |
+| `examples/campus_design.m` | the campus radar's link budget, ADC dynamic range, range and Doppler responses |
 | `examples/make_docs_figures.m` | regenerates the figures in this README |
 
 **Antenna modeling.** `radar.antenna.type` selects the pattern model:
@@ -210,7 +250,7 @@ The signal processor converts monopulse ratios to angles with a per-scan-angle c
 
 ![Antenna explorer](docs/img/antenna_explorer.png)
 
-**Videos.** `runScenario('ssj', 'sim.video', 'ssj.mp4')` records the run at 10 Hz of simulated time and plays back in real time. Each frame has the PPI with the beam footprints of that frame, the range-Doppler map of the most interesting dwell, the beam timeline and a status header. Every graphics object is created once and only its data is replaced, so recording adds little to a run. On a desktop the window is shown while recording, because capturing a visible window is fastest.
+**Videos.** `runScenario('ssj', 'sim.video', 'ssj.mp4')` records the run at 10 Hz of simulated time and plays back in real time. Each frame has the PPI with the beam footprints of that frame (when a radar frame spans several 0.1 s ticks, as a search segment does on the campus radar's dwell clock, it is replayed dwell by dwell with the running beam highlighted), the range-Doppler map of the most interesting dwell, the beam timeline and a status header. Every graphics object is created once and only its data is replaced, so recording adds little to a run. On a desktop the window is shown while recording, because capturing a visible window is fastest.
 
 ![Video frame](docs/img/video_frame.png)
 
@@ -256,6 +296,7 @@ Other tools: `metrics.performance('baseline')` prints the design numbers for eve
 | `sea_clutter` | 6 / 6 | 100% | 1 | 0.08 | sea state 3, boat included |
 | `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceler removes the 60 dB SOJ |
 | `ssj` | 4 / 5 | 0% (T2) | 0 | 0.08 | T2 hidden (burn-through 3.5 km); home-on-jam holds its bearing to 0.36° RMS |
+| `campus` | 3 / 7 | 32% (Drone1) | 1 | 0.03 | walkers and cyclist covered 88–100% of the time; the drones at 600–900 m are at the edge of their detection range (Pd 0.3–0.6), and the car is outside the sector for its first 8 s |
 
 The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false detections per dwell, which is what the noise-limited cases measure. Run times are 2–5× real time on a laptop (clutter scenarios are the slowest).
 
@@ -288,6 +329,18 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
   ![Pd vs SNR](docs/img/pd_vs_snr.png)
 
 - **Against theory.** The tests check the following: the measured CFAR Pfa matches the design on independent cells; echo SNR and jammer J/N match the link budget; simulated clutter power after pulse compression matches the analytic CNR (one and eight range folds); Barker and tapered-LFM sidelobes come out at their textbook levels; and the Kalman gate statistic follows a chi-square distribution with 2 degrees of freedom.
+- **Against independent implementations.** `tests/test_crosscheck.m` compares our blocks with MathWorks' own implementations of the same textbook definitions:
+  - link budget: `radareqsnr`
+  - LFM pulse: `phased.LinearFMWaveform`
+  - matched filter: `phased.MatchedFilter`
+  - range sidelobes: `ambgfun`
+  - CA-CFAR thresholds and detections: `phased.CFARDetector2D`
+  - Swerling 1 detection theory: `shnidman`
+  - Kalman filter: `trackingKF`
+
+  Agreement is 1e-6 dB or better, except Shnidman's fit, which is within its stated accuracy.
+- **C++ against MATLAB.** The golden vectors carry the campus radar through every block. The C++ reproduces the range-Doppler map to 1e-6 per cell, the CFAR peaks and detections exactly, and track states to 1e-8, in double precision. The float build gives identical detections.
+- **In the field.** [docs/field_validation.md](docs/field_validation.md) covers loopback, a corner reflector, an empty-scene false alarm count and GPS-logged movers. Each test has pass/fail numbers and the MATLAB call that scores it.
 - **Radar side never sees truth.** `examples/record_and_replay.m` and `test_frontend` record the IQ from a run and replay it into a new radar with a different global random seed. The resulting tracks are identical.
 
 ## Roadmap
@@ -296,7 +349,7 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
 
 ## Limitations
 
-The simulator is 2-D with the radar at the origin. The antenna is a Gaussian beam with monopulse in azimuth only. Targets beyond the unambiguous range fold in as second-time-around echoes. Staggered PRFs fill blind speeds, but the tracker does not combine PRFs to resolve range or Doppler ambiguity. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modeling-assumptions-and-limits).
+The simulator is 2-D with the radar at the origin. Antennas and monopulse are modeled in azimuth only. Targets beyond the unambiguous range fold in as second-time-around echoes. Staggered PRFs fill blind speeds, but the tracker does not combine PRFs to resolve range or Doppler ambiguity. The scheduler uses a fixed frame layout rather than a priority queue. Details are in [docs/architecture.md](docs/architecture.md#modeling-assumptions-and-limits).
 
 ## References
 
