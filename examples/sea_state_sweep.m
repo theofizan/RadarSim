@@ -3,13 +3,17 @@
 % search Pd and track coverage per target, false alarms, the empirical Pfa of each CFAR type
 % (target-free dwells), clutter-to-noise vs range, amplitude statistics and range-Doppler maps.
 % Any parameter can be changed for every run through 'base' (dotted path, value pairs).
+% The processing is set to the plain one of the original simulator (2D CA-CFAR window, no
+% MTI) to show what the clutter does to it; the sea_clutter scenario's own processing
+% (range-only OS-CFAR + 3-pulse MTI) can be swept by deleting the 'proc.*' entries.
 close all; clear; clc;
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(root);
 
 states = {[], 0, 1, 2, 3, 4, 5, 6};   % [] = receiver noise only
 base = {'sim.duration', 10, 'sim.live_plot', false, 'sim.make_plots', false, 'sim.verbose', false, ...
-    'sim.clutter_diag', true, 'sim.pfa_test_dwells', 200, 'proc.cfar.type', 'CA'};
+    'sim.clutter_diag', true, 'sim.pfa_test_dwells', 200, ...
+    'proc.cfar.type', 'CA', 'proc.cfar.guard', [2 1], 'proc.cfar.ref', [8 2], 'proc.mti', 'none'};
 save_figs = true;
 
 ns = numel(states);

@@ -81,6 +81,32 @@ function testJammerLevelFromJnr(tc)
     tc.verifyEqual(util.db(mean(abs(x(:)).^2)), 40, 'AbsTol', 0.3);
 end
 
+function testSeaClutterPowerMatchesModel(tc)
+    % mean clutter power after pulse compression vs the analytic CNR, for a mast (one range
+    % fold, horizon inside R_max) and an aircraft (several folds)
+    for h = [20 3000]
+        rng(1);
+        p = config.set(tc.TestData.p, 'env.sea_state', 3, 'radar.height', h);
+        hw = config.derive(p);
+        wf = waveform.design(p.waveform.modes.search, hw, 'search');
+        world = scene.Scene(p, scenarios.normalize(struct()), hw);
+        tc.verifyEqual(scene.sea.folds(world.sea, wf), 1 + 7*(h > 100), sprintf('folds, h = %d', h)); % horizon 18 km vs 226 km (capped at 8 folds)
+        emp = zeros(1, wf.num_samples);
+        n = 30;
+        for i = 1:n
+            cube = world.transmitReceive(dwell(5*i, wf), wf, struct('thermal', false));
+            emp = emp + mean(abs(sigproc.pulseCompress(cube.sum, wf)).^2, 1) / wf.ref_energy / n;
+        end
+        ana = 0;
+        for i = 1:n
+            ana = ana + scene.sea.cnrCompressed(world.sea, hw, wf, 5*i) / n;
+        end
+        rows = wf.num_tx + 50 : wf.num_tx + 300; % strong clutter just past the blind zone
+        tc.verifyEqual(util.db(mean(emp(rows))), util.db(mean(ana(rows))), 'AbsTol', 1.5, ...
+            sprintf('clutter power, h = %d m', h));
+    end
+end
+
 function d = dwell(az, wf)
     d = struct('id', 1, 'type', 'search', 'az', az, 't0', 0, 'mode', wf.name, 'freq_offset', 0, ...
         'track_id', NaN, 'duration', wf.duration);

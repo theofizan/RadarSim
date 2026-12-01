@@ -17,11 +17,7 @@ function [cs, cd, a1, pm] = clutter(sea, hw, wf, az, t)
     % (memoryless nonlinear transform), correlated over ~ a wavelength in range, slow in time
     x = Rf(on) * sind(az);
     y = Rf(on) * cosd(az);
-    gs = zeros(size(x));
-    for i = 1:numel(sea.kx)
-        gs = gs + cos(sea.kx(i)*x + sea.ky(i)*y - sea.wt(i)*t + sea.ph(i));
-    end
-    gs = gs * sqrt(2/numel(sea.kx));
+    gs = reshape(sum(cos(sea.kx*x(:)' + sea.ky*y(:)' + (sea.ph - sea.wt*t)), 1), size(x)) * sqrt(2/numel(sea.kx));
     u = min(max(0.5*erfc(-gs/sqrt(2)), 1e-12), 1 - 1e-12);
     tex = zeros(size(cnr));
     tex(on) = gammaincinv(u, nu(on)) ./ nu(on);

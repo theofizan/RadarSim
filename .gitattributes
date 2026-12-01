@@ -1,0 +1,6 @@
+* text=auto
+*.m text diff=matlab
+*.md text
+*.png binary
+*.mat binary
+*.fig binary

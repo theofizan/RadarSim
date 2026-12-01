@@ -82,6 +82,7 @@ function res = runScenario(scn, varargin)
     end
 
     t = 0;
+    t_plot = -Inf;
     while t < p.sim.duration
         [frame, t] = ctrl.runFrame(world, t);
         for rec = frame.dwells
@@ -106,10 +107,11 @@ function res = runScenario(scn, varargin)
             jaz = arrayfun(@(k) world.jammerAz(k, t), 1:numel(world.jammers));
             hoj_log(end+1,:) = [t, frame.hoj_az, jaz]; %#ok<AGROW>
         end
-        if live && isvalid(fig)
+        if live && isvalid(fig) && t - t_plot >= p.sim.live_interval
             viz.ppi(ax, world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
                 ctrl.lastScan(), frame.hoj_az);
             drawnow limitrate;
+            t_plot = t;
         end
     end
 
