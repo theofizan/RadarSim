@@ -23,7 +23,7 @@ Every model and algorithm cites its source in its help text. The full list is in
 
 ## Quick start
 
-Requires MATLAB R2022a or newer and no toolboxes.
+Requires MATLAB R2022a or newer and no toolboxes. MATLAB Coder is needed only for the optional C build.
 
 ```matlab
 setup                                   % add the repo to the path
@@ -62,7 +62,7 @@ flowchart LR
     TM -. tracks .-> MET
 ```
 
-Each frame is a segment of search beams, then one revisit dwell per confirmed track, then an optional home-on-jam dwell, then track deletion. [docs/architecture.md](docs/architecture.md) describes the interface structs (dwell request, IQ cube, detection, track) and how to connect a hardware front end.
+Each frame is a segment of search beams, then track revisits (every confirmed track, or with adaptive revisits only those that need one), then an optional home-on-jam dwell, then track deletion. [docs/architecture.md](docs/architecture.md) describes the interface structs (dwell request, IQ cube, detection, track) and how to connect a hardware front end.
 
 ## Repository layout
 
@@ -73,15 +73,15 @@ setup.m, runTests.m
 +config/             defaults.m (every parameter, documented), build, set, merge, derive, validate
 +scenarios/          one file per scenario, template.m, list, load, fromFile/toFile (JSON)
 +scene/              Scene (front end), target, jammer, +sea/ clutter models
-+waveform/           mode, design, generate, WaveformManager
-+sigproc/            SignalProcessor, rangeDoppler, cfar2d, cfarAlpha, blankSidelobes, ...
-+tracker/            TrackManager, AngleTracker, Kalman filter functions
++waveform/           mode, design, generate, export, WaveformManager
++sigproc/            SignalProcessor, processDwell (code-gen core), rangeDoppler, cfar2d, cfarAlpha, ...
++tracker/            TrackManager, AngleTracker, Kalman and IMM filter functions
 +scheduler/          Scheduler
 +frontend/           Recorder, Replay, HardwareTemplate
-+metrics/            scoring and diagnostics
-+viz/                ppi, scenario, waveforms, rangeDoppler, clutterDiagnostics, ...
++metrics/            scoring, diagnostics, Pd/Pfa tests, performance calculator
++viz/                Console, ScenarioEditor, ppi, scenario, timeline, waveforms, rangeDoppler, ...
 +util/               coordinates, dB, windows, constants
-examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay, scenarios/*.json
+examples/            quickstart, custom scenario, sweeps, Pd/Pfa, waveforms, impairments, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
 docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, roadmap.md, img/
 tools/               make_param_docs.m (docs/parameters.md), build_mex.m (C / MEX of the processor core)
@@ -94,14 +94,14 @@ Every parameter lives in [`+config/defaults.m`](+config/defaults.m) with a comme
 
 | Section | What it controls |
 |---|---|
-| `radar` | carrier, sample rate, link budget (Pt, G, NF, losses), beamwidth, sidelobes, monopulse slope, height, polarization, auxiliary channel |
+| `radar` | carrier, sample rate, link budget (Pt, G, NF, losses), beamwidth, sidelobes, monopulse slope, height, polarization, auxiliary channel, receiver impairments |
 | `waveform` | waveform **modes** and which dwell type uses which |
-| `proc` | MTI, clutter notch, CFAR type, Pfa and window, sidelobe blanking, beam merge |
-| `sched` | search sector and beam spacing, beams per segment, track azimuth limit |
-| `track` | process noise, measurement accuracy, gate, confirm/delete rules, initiation |
+| `proc` | MTI, clutter notch, CFAR type, Pfa and window, sidelobe blanking, beam merge, compiled core |
+| `sched` | search sector and beam spacing, beams per segment, track azimuth limit, revisit mode and budget |
+| `track` | filter (CV or IMM), process noise, measurement accuracy, gate, confirm/delete rules, initiation |
 | `eccm` | frequency agility, sidelobe canceller, home-on-jam |
 | `env` | sea state, reflectivity model, wind direction, multipath |
-| `sim` | duration, seed, plotting, diagnostics |
+| `sim` | duration, seed, live display (PPI or console), plotting, diagnostics |
 
 Overrides are applied in this order: defaults, then scenario `params`, then name-value pairs passed to `runScenario`:
 
@@ -240,7 +240,7 @@ Other tools: `metrics.performance('baseline')` prints the design numbers for eve
 | `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceller removes the 60 dB SOJ |
 | `ssj` | 4 / 5 | 0% (T2) | 0 | 0.08 | T2 hidden (burn-through 3.5 km); home-on-jam holds its bearing to 0.36° RMS |
 
-The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false detections per dwell, which is what the noise-limited cases measure. Run times are 1.5–4× real time on a laptop.
+The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false detections per dwell, which is what the noise-limited cases measure. Run times are 2–5× real time on a laptop (clutter scenarios are the slowest).
 
 ## Validation
 
@@ -264,7 +264,7 @@ The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false
   | 3 | 11.46 / 11.07 | 1.09e-3 / 1.10e-3 | 3.47e-3 / 3.45e-3 | 8.56e-2 / 8.53e-2 |
   | 6 | 14.39 / 14.68 | 1.65e-3 / 1.67e-3 | 6.16e-3 / 6.18e-3 | 1.06e-1 / 1.07e-1 |
 
-  The `sea_clutter` scenario's own processing (range-only OS-CFAR + 3-pulse MTI) brings sea state 3 down to 0.06 false detections per dwell, the same as receiver noise alone, with every target still held.
+  The `sea_clutter` scenario's own processing (range-only OS-CFAR + 3-pulse MTI) brings sea state 3 down to 0.08 false detections per dwell, the same as receiver noise alone, with every target still held.
 
 - **Detection performance.** `examples/pd_vs_snr.m` runs a Swerling 1 target through the full scene → processor chain. The measured Pd matches the closed-form CA-CFAR result, (1 + α/N(1+SNR))^−N, to within the sampling error. This confirms the pulse compression and Doppler gains, the CFAR threshold and the detection logic together.
 
