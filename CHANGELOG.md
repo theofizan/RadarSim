@@ -20,9 +20,10 @@ This is the first public version. The single-file `radar_sim.m` (kept in `legacy
 - IMM tracker, adaptive track revisits and a per-frame track dwell budget.
 - Second-time-around (range-folded) target echoes, and several jammers at once.
 - Receiver impairments: ADC quantization and clipping, I/Q imbalance, DC offset, monopulse mismatch.
+- The signal processor's numeric core compiles to C with MATLAB Coder (`tools/build_mex.m`), and the compiled code is verified identical.
 - Live operator console, radar timeline, performance calculator, Pd vs SNR and Pfa tests.
 
 **Validation**
 - Reproduces the original simulator's jamming and sea-state sweeps.
 - Pd matches CA-CFAR theory, and clutter power, echo SNR and J/N match their models.
-- 59 tests (`runTests`), also run in GitHub Actions.
+- 60 tests (`runTests`), also run in GitHub Actions.

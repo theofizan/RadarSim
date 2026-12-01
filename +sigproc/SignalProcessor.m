@@ -29,6 +29,8 @@ classdef SignalProcessor < handle
     end
     properties (Access = private)
         alphas  % CFAR threshold multipliers per waveform mode
+        prms    % plain parameter structs for sigproc.processDwell, per waveform mode
+        use_mex % call the compiled processDwell_mex (tools/build_mex.m) when available
     end
 
     methods
@@ -38,6 +40,8 @@ classdef SignalProcessor < handle
             obj.slc = p.eccm.slc;
             obj.cal = struct();
             obj.alphas = struct();
+            obj.prms = struct();
+            obj.use_mex = p.proc.use_mex && exist('processDwell_mex', 'file') == 3;
         end
 
         function calibrate(obj, cube, wf)
@@ -53,6 +57,23 @@ classdef SignalProcessor < handle
             a = obj.alphas.(wf.name);
         end
 
+        function prm = params(obj, wf)
+            % plain struct of what sigproc.processDwell needs for this mode, built once
+            if ~isfield(obj.prms, wf.name)
+                notch = false(1, wf.M);
+                if obj.cfg.notch_v > 0
+                    notch = abs(wf.vel) <= obj.cfg.notch_v;
+                end
+                c = obj.cfg.cfar;
+                obj.prms.(wf.name) = struct('H', wf.H, 'Nfft', wf.Nfft, 'M', wf.M, 'mti', obj.cfg.mti, ...
+                    'cfar', struct('type', c.type, 'guard', c.guard, 'ref', c.ref, 'os_rank', c.os_rank), ...
+                    'alpha', obj.alpha(wf), 'step', wf.cfar_step, 'num_tx', wf.num_tx, 'notch', notch, ...
+                    'psl', wf.psl, 'psl_dop', util.undb(obj.cfg.doppler_sidelobe_dB), ...
+                    'margin', util.undb(obj.cfg.blank_margin_dB));
+            end
+            prm = obj.prms.(wf.name);
+        end
+
         function out = process(obj, cube, wf)
             dwell = cube.dwell;
             S = cube.sum;
@@ -61,45 +82,27 @@ classdef SignalProcessor < handle
                 S = sigproc.sidelobeCanceller(S, cube.aux);
                 D = sigproc.sidelobeCanceller(D, cube.aux);
             end
-            Xs = sigproc.rangeDoppler(S, wf, obj.cfg.mti);
-            Xd = sigproc.rangeDoppler(D, wf, obj.cfg.mti);
-            P = abs(Xs).^2;
+            if obj.use_mex
+                [ri, di, delta, ratio, snr, P, med, strobe] = processDwell_mex(S, D, obj.params(wf));
+            else
+                [ri, di, delta, ratio, snr, P, med, strobe] = sigproc.processDwell(S, D, obj.params(wf));
+            end
 
             out.noise_rise_dB = 0;
             if isfield(obj.cal, wf.name)
-                out.noise_rise_dB = util.db(median(P(:)) / obj.cal.(wf.name));
+                out.noise_rise_dB = util.db(med / obj.cal.(wf.name));
             end
             % monopulse on the whole map: when jamming dominates, this is the jammer's bearing
-            out.strobe_az = dwell.az + real(sum(Xd(:) .* conj(Xs(:))) / sum(P(:))) * obj.hw.beamwidth / obj.hw.km;
+            out.strobe_az = dwell.az + strobe * obj.hw.beamwidth / obj.hw.km;
 
-            notch = false(1, wf.M);
-            if obj.cfg.notch_v > 0
-                notch = abs(wf.vel) <= obj.cfg.notch_v;
-            end
-            [ri, di, noise] = sigproc.cfar2d(P, obj.cfg.cfar, obj.alpha(wf), wf.cfar_step, wf.num_tx, notch);
-            [ri, di] = sigproc.blankSidelobes(ri, di, P, wf.psl, util.undb(obj.cfg.doppler_sidelobe_dB), ...
-                wf.num_tx, util.undb(obj.cfg.blank_margin_dB));
-
+            n = numel(ri);
             dets = sigproc.emptyDetections();
-            for k = 1:numel(ri)
-                r = ri(k);
-                d = di(k);
-                y1 = P(r-1,d); y2 = P(r,d); y3 = P(r+1,d);
-                den = y1 - 2*y2 + y3;
-                delta = 0;
-                if den ~= 0
-                    delta = max(min(0.5*(y1 - y3) / den, 0.5), -0.5); % parabolic range interpolation
-                end
-                ratio = real(Xd(r,d) / Xs(r,d)); % monopulse
-                dets(k).R = (r - 1 + delta) * wf.dR;
-                dets(k).vel = wf.vel(d);
-                dets(k).snr = P(r,d) / noise(r,d);
-                dets(k).az = dwell.az + ratio * obj.hw.beamwidth / obj.hw.km;
-                dets(k).t = dwell.t0 + wf.duration/2;
-                dets(k).rbin = r;
-                dets(k).dbin = d;
-                dets(k).beam_az = dwell.az;
-                dets(k).dwell_id = dwell.id;
+            if n > 0
+                c = @(v) num2cell(v(:)');
+                dets = struct('R', c((ri - 1 + delta) * wf.dR), 'vel', c(wf.vel(di)), 'snr', c(snr), ...
+                    'az', c(dwell.az + ratio * obj.hw.beamwidth / obj.hw.km), ...
+                    't', dwell.t0 + wf.duration/2, 'rbin', c(ri), 'dbin', c(di), ...
+                    'beam_az', dwell.az, 'dwell_id', dwell.id);
             end
             out.dets = dets;
             out.P = P;

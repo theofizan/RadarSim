@@ -113,3 +113,27 @@ function testPerformanceCalculator(tc)
     pd = (1 + alpha ./ (sum(win(:)) * (1 + S))).^(-sum(win(:)));
     tc.verifyEqual(pd, [0.5 0.9], 'AbsTol', 1e-9);
 end
+
+function testCompiledCoreMatchesMatlab(tc)
+    % the C code generated from sigproc.processDwell (tools/build_mex.m) gives the same answer
+    tc.assumeTrue(exist('processDwell_mex', 'file') == 3, 'MEX not built (run tools/build_mex).');
+    rng(9);
+    [p, scn] = config.build('sea_clutter', 'proc.use_mex', false);
+    hw = config.derive(p);
+    wf = waveform.design(p.waveform.modes.search, hw, 'search');
+    world = scene.Scene(p, scn, hw);
+    dw = struct('id', 1, 'type', 'search', 'az', 15, 't0', 0, 'mode', 'search', 'freq_offset', 0, ...
+        'track_id', NaN, 'duration', wf.duration);
+    cube = world.transmitReceive(dw, wf);
+    for type = {'CA', 'GOCA', 'SOCA', 'OS'}
+        proc = sigproc.SignalProcessor(config.set(p, 'proc.cfar.type', type{1}), hw);
+        prm = proc.params(wf);
+        a = cell(1, 8);
+        b = cell(1, 8);
+        [a{:}] = sigproc.processDwell(cube.sum, cube.del, prm);
+        [b{:}] = processDwell_mex(cube.sum, cube.del, prm);
+        tc.verifyEqual([b{1} b{2}], [a{1} a{2}], type{1});
+        tc.verifyEqual(b{5}, a{5}, 'RelTol', 1e-9, type{1});
+        tc.verifyEqual(b{6}, a{6}, 'RelTol', 1e-9, type{1});
+    end
+end

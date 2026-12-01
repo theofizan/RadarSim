@@ -1,4 +1,4 @@
-function [ri, di] = blankSidelobes(ri, di, P, psl_range, psl_doppler, range_extent, margin)
+function [ri, di] = blankSidelobes(ri, di, P, psl_range, psl_doppler, range_extent, margin) %#codegen
 %BLANKSIDELOBES Drop detections that are range or Doppler sidelobes of a stronger one.
 %   A detection is dropped if a stronger one sits within range_extent bins in range (and +/-1
 %   Doppler bin) and it is weaker than margin x psl_range x that peak, or within +/-1 range bin

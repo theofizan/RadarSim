@@ -1,4 +1,4 @@
-function w = hammingWindow(N)
+function w = hammingWindow(N) %#codegen
 %HAMMINGWINDOW N-point Hamming window as a column (no toolbox needed).
     if N == 1
         w = 1;

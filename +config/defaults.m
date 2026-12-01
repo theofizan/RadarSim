@@ -75,6 +75,10 @@ p.proc.blank_margin_dB = 6;       % margin over the expected sidelobe level befo
 p.proc.merge.range_bins = 2;      % same target in neighboring beams: within this many range bins,
 p.proc.merge.vel = 10;            %   this closing velocity (m/s)
 p.proc.merge.beamwidths = 1.5;    %   and this many beamwidths in azimuth
+p.proc.use_mex = false;           % run the compiled processDwell_mex (tools/build_mex.m) instead
+                                  % of the MATLAB code: identical results; on a desktop MATLAB's
+                                  % own FFT/sort libraries are faster, so this is for verifying
+                                  % the generated C that an embedded target would run
 
 %% Scheduler
 p.sched.search_sector = [-45 45]; % search azimuth limits (deg)

@@ -1,4 +1,4 @@
-function X = rangeDoppler(x, wf, mti)
+function X = rangeDoppler(x, wf, mti) %#codegen
 %RANGEDOPPLER Pulse compression, optional MTI, Hamming-windowed Doppler FFT.
 %   X = sigproc.rangeDoppler(x, wf, mti) takes pulses x range samples and returns
 %   range x Doppler (fftshifted, zero padded back to wf.M bins so it lines up with wf.vel).

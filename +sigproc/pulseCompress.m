@@ -1,4 +1,4 @@
-function y = pulseCompress(x, wf)
+function y = pulseCompress(x, wf) %#codegen
 %PULSECOMPRESS Matched filter each pulse (rows of x) by fast convolution with wf.ref.
 %   Output sample n lines up with an echo whose leading edge is at sample n (range bin n-1).
 %

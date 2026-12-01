@@ -1,4 +1,4 @@
-function [ri, di, noise, cross] = cfar2d(P, cfar, alpha, step, blind, notch)
+function [ri, di, noise, cross] = cfar2d(P, cfar, alpha, step, blind, notch) %#codegen
 %CFAR2D Two-dimensional CFAR detector on a range x Doppler power map.
 %   [ri, di, noise, cross] = sigproc.cfar2d(P, cfar, alpha, step, blind, notch)
 %     P          range x Doppler power
@@ -17,6 +17,7 @@ function [ri, di, noise, cross] = cfar2d(P, cfar, alpha, step, blind, notch)
     [Nr, M] = size(P);
     rows = blind+L+1 : Nr-L;
     Pp = [P(:, end-w+1:end), P, P(:, 1:w)];
+    noise = zeros(size(Pp)); %#ok<PREALL> (defined on every path, for code generation)
     switch cfar.type
         case 'CA'
             noise = conv2(Pp, win, 'same') / sum(win(:));

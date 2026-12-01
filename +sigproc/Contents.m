@@ -11,3 +11,4 @@
 %   sidelobeCanceller - Auxiliary channel jamming canceller
 %   mergeBeams        - Merge detections of one target across beams
 %   emptyDetections   - Detection struct format
+%   processDwell      - Numeric core for one dwell (MATLAB Coder ready, see tools/build_mex.m)

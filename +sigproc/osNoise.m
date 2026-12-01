@@ -1,4 +1,4 @@
-function noise = osNoise(P, win, L, w, rows, alpha, os_rank)
+function noise = osNoise(P, win, L, w, rows, alpha, os_rank) %#codegen
 %OSNOISE Ordered statistic noise estimate, k = os_rank x N reference cells.
 %   Computed exactly only where the cell could pass: if s_j is a reference row's j-th smallest
 %   Doppler value, fewer than nr*(j-1) + ncut values lie below min over rows of s_j, so that
@@ -21,8 +21,8 @@ function noise = osNoise(P, win, L, w, rows, alpha, os_rank)
         S = sort(S, 3);
         Sj = S(:,:,j);
         lb = Inf(numel(rows), M);
-        for rr = ref_rows'
-            lb = min(lb, Sj(rows+rr, :));
+        for i = 1:numel(ref_rows)
+            lb = min(lb, Sj(rows + ref_rows(i), :));
         end
         noise(rows,:) = lb;
     end

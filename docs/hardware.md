@@ -46,7 +46,14 @@ Before building, the scene can model the receiver's imperfections. They are all 
 
 ## Timing budget
 
-A dwell lasts `pulses / PRF`, which is 6.4 ms for the default modes. In MATLAB on a laptop, the signal processor takes roughly 10–20 ms per dwell (OS-CFAR is the most expensive step; see `profile` on a short run). That is close to but not quite real time. The usual way to get there is to move pulse compression, the Doppler FFT and CFAR to C (MATLAB Coder handles these plain numeric functions), a GPU or an FPGA, and keep the scheduler and tracker in software.
+A dwell lasts `pulses / PRF`, which is 6.4 ms for the default modes. In MATLAB on a laptop, the signal processor takes about 7 ms per dwell with CA-CFAR and 15 ms with OS-CFAR. That is close to but not quite real time.
+
+The numeric core of the processor, `sigproc.processDwell` (pulse compression, MTI, Doppler FFT, CFAR, sidelobe blanking, interpolation, monopulse), is written so that MATLAB Coder can compile it:
+
+- `tools/build_mex.m` builds a MEX and checks it against the MATLAB code on a real dwell. `test_sigproc/testCompiledCoreMatchesMatlab` repeats the check for every CFAR type.
+- `tools/build_mex('lib')` writes portable C sources and a static library (`codegen/lib/processDwell`) for an embedded processor.
+
+On a desktop the generated C is slower than MATLAB itself (0.8× with CA, 0.2× with OS-CFAR), because MATLAB's FFT, `conv2` and `sort` use tuned libraries. The C build is therefore a portability and verification step, not a desktop speed-up. On an embedded target, link an optimized FFT (FFTW or a vendor DSP library) through Coder's FFT callback, or put the FFTs and CFAR in an FPGA, and keep the scheduler and tracker in software.
 
 ## A sensible path
 
