@@ -100,3 +100,16 @@ function testPdMatchesCfarTheory(tc)
     out = metrics.pdTest([8 16], 200);
     tc.verifyEqual(out.pd, out.pd_theory, 'AbsTol', 0.1);
 end
+
+function testPerformanceCalculator(tc)
+    perf = metrics.performance('baseline', 'plot', false, 'rcs', [1 10], 'pd', [0.5 0.9]);
+    m = perf.modes(1);
+    tc.verifyGreaterThan(m.R_det(:,1), m.R_det(:,2));        % lower Pd reaches further
+    tc.verifyEqual(m.R_det(2,:) ./ m.R_det(1,:), 10^(1/4)*[1 1], 'RelTol', 1e-9); % R^4 law
+    % the required SNR inverts the CA-CFAR Swerling 1 Pd formula
+    S = util.undb(m.snr_req_dB);
+    alpha = util.undb(m.cfar_alpha_dB);
+    win = sigproc.cfarWindow(config.defaults().proc.cfar, m.wf.cfar_step);
+    pd = (1 + alpha ./ (sum(win(:)) * (1 + S))).^(-sum(win(:)));
+    tc.verifyEqual(pd, [0.5 0.9], 'AbsTol', 1e-9);
+end

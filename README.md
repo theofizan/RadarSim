@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 54 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 56 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -192,7 +192,7 @@ Live display: `runScenario('raid', 'sim.display', 'console')` opens an operator 
 
 ![Console](docs/img/console_raid.png)
 
-Other tools: `config.describe()` lists every parameter path and its default, and `config.describe(p, 'cfar')` filters the list. `viz.timeline(res)` plots where the beam pointed over time and how radar time was split between search, track and home-on-jam dwells.
+Other tools: `metrics.performance('baseline')` prints the design numbers for every waveform mode without running a simulation: resolution, ambiguities, processing gain, CFAR threshold, Swerling 1 detection range for several RCS and Pd values, and the scan timeline. `config.describe()` lists every parameter path and its default, and `config.describe(p, 'cfar')` filters the list. `viz.timeline(res)` plots where the beam pointed over time and how radar time was split between search, track and home-on-jam dwells.
 
 ## Gallery
 

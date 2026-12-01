@@ -112,6 +112,33 @@ function testImmFollowsManoeuvre(tc)
     tc.verifyGreaterThan(misses.cv, 0);
 end
 
+function testAngleTrackerFollowsAndDropsJammer(tc)
+    p = tc.TestData.p;
+    hoj = tracker.AngleTracker(p);
+    az = -45:3:45;
+    % quiet scan: no strobe, no track
+    scan = [zeros(numel(az), 1), az', zeros(numel(az), 1), az'];
+    hoj.searchUpdate(scan(1:8,:), scan);
+    tc.verifyFalse(hoj.active());
+    % a jammer at 10 deg drifting at 0.5 deg/s raises the beams around it
+    for t = 0:0.5:5
+        jaz = 10 + 0.5*t;
+        rise = 30 * exp(-4*log(2)*((az - jaz)/3).^2)';
+        scan = [t*ones(numel(az), 1), az', rise, jaz*ones(numel(az), 1)];
+        hoj.searchUpdate(scan, scan);
+        a = hoj.predictAz(t + 0.1);
+        hoj.dwellUpdate(t + 0.1, 30, jaz + 0.05, 3);
+    end
+    tc.verifyTrue(hoj.active());
+    tc.verifyEqual(a, 10 + 0.5*5.1, 'AbsTol', 0.5);
+    tc.verifyEqual(hoj.x(2), 0.5, 'AbsTol', 0.2); % bearing rate
+    % jammer switches off: the angle track is dropped after hoj_max_miss dwells
+    for k = 1:p.eccm.hoj_max_miss
+        hoj.dwellUpdate(6 + k*0.1, 0, 0, 3);
+    end
+    tc.verifyFalse(hoj.active());
+end
+
 function d = det(R, az, vel, snr, t)
     d = sigproc.emptyDetections();
     d(1).R = R; d(1).az = az; d(1).vel = vel; d(1).snr = snr; d(1).t = t;
