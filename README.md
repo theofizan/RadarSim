@@ -34,6 +34,8 @@ res = runScenario('sea_clutter', 'proc.cfar.type', 'CA', 'env.sea_state', 5);   
 runTests                                % unit + end-to-end tests
 ```
 
+New here? [docs/tutorial.md](docs/tutorial.md) is a guided tour: your own geometry, clutter and CFAR, jamming and ECCM, waveforms, radar time, and the hardware path.
+
 `runScenario` prints the setup (link budget, waveform table, clutter profile, targets, jammers) and then the results:
 
 ```text
@@ -81,7 +83,7 @@ setup.m, runTests.m
 +util/               coordinates, dB, windows, constants
 examples/            quickstart, custom scenario, sweeps, CFAR Pfa, waveforms, record/replay, scenarios/*.json
 tests/               matlab.unittest suites
-docs/                architecture.md, hardware.md, parameters.md, references.md, img/
+docs/                tutorial.md, architecture.md, hardware.md, parameters.md, references.md, img/
 tools/               make_param_docs.m (regenerates docs/parameters.md)
 legacy/              the original single-file simulator
 ```
@@ -274,4 +276,4 @@ Key texts include Richards, *Fundamentals of Radar Signal Processing*; Ward, Tou
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Changes are listed in [CHANGELOG.md](CHANGELOG.md).

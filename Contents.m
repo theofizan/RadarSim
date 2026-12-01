@@ -1,4 +1,5 @@
 % RadarSim - modular pulse-Doppler search-and-track radar simulator
+% Version 0.1.0 01-Dec-2026
 %
 % Run
 %   setup            - Add the simulator to the MATLAB path
@@ -13,7 +14,7 @@
 %   waveform   - Waveform modes, pulse generation, mode manager
 %   sigproc    - IQ signal processor: compression, MTI, Doppler, CFAR, monopulse
 %   tracker    - Track manager, Kalman filter, home-on-jam angle track
-%   scheduler  - Radar resource manager
+%   scheduler  - Radar resource manager (search raster, frame or adaptive revisits)
 %   frontend   - Record / replay IQ front ends
 %   metrics    - Scoring against truth and model diagnostics
 %   viz        - Figures

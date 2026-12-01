@@ -8,10 +8,10 @@ flowchart LR
         SC["scene.Scene<br/>targets · sea clutter · jammers<br/>antenna · receiver noise"]
     end
     subgraph Radar["Radar computer (RadarController)"]
-        SCH["scheduler.Scheduler<br/>search raster · revisits · HOJ"]
+        SCH["scheduler.Scheduler<br/>search raster · revisits (frame / adaptive) · HOJ"]
         WFM["waveform.WaveformManager<br/>modes · matched filters · agility"]
         SP["sigproc.SignalProcessor<br/>PC · MTI · Doppler · CFAR<br/>blanking · monopulse · SLC"]
-        TM["tracker.TrackManager<br/>Kalman · gating · M-of-N<br/>+ tracker.AngleTracker (HOJ)"]
+        TM["tracker.TrackManager<br/>CV Kalman or IMM · gating · M-of-N<br/>+ tracker.AngleTracker (HOJ)"]
     end
     CFG["config.defaults<br/>+ scenario params<br/>+ overrides"] --> Radar
     CFG --> World
@@ -29,7 +29,7 @@ flowchart LR
 `RadarController.runFrame` runs one scheduling frame:
 
 1. **Search segment.** `sched.nextSearchSegment()` returns the next `beams_per_segment` beam positions of the raster. Each beam is a dwell: request → front end → processor. Detections from the segment are merged across neighbouring beams (`sigproc.mergeBeams`) and passed to `tm.searchUpdate`, which updates tentative tracks or starts new ones.
-2. **Track revisits.** Each confirmed track is predicted to the current time and gets a dwell at the predicted azimuth, using the track waveform mode. A track outside `max_track_az` takes a miss instead. If there are more confirmed tracks than `sched.max_track_dwells`, the ones updated longest ago go first.
+2. **Track revisits.** Each confirmed track is predicted to the current time. With `sched.revisit = 'frame'` every track gets a dwell at its predicted azimuth. With `'adaptive'`, only tracks whose predicted cross-range uncertainty exceeds `revisit_sigma` beamwidths, or that are older than `max_revisit_interval`, get one. Dwells use the track waveform mode. A track outside `max_track_az` takes a miss instead. If more revisits are due than `sched.max_track_dwells`, the ones updated longest ago go first.
 3. **Home-on-jam** (if enabled). The segment's jam strobes update an angle-only track on the jammer, and the jammer gets a dwell at the predicted bearing.
 4. **Prune.** Tracks with too many misses are deleted.
 
@@ -91,15 +91,15 @@ Any object with these two methods can drive the radar ([hardware.md](hardware.md
 | Package | Role | Main entry points |
 |---|---|---|
 | `+config` | parameter defaults, merging, validation, derived hardware | `defaults`, `build`, `set`, `derive`, `validate` |
-| `+scenarios` | scenario definitions (geometry, threats, parameter overrides) | `list`, `load`, one file per scenario, `template` |
+| `+scenarios` | scenario definitions (geometry, threats, parameter overrides) | `list`, `load`, one file per scenario, `template`, `fromFile` / `toFile` (JSON) |
 | `+scene` | truth + RF front end: targets, sea clutter (`+sea`), jammers, antenna, receiver | `Scene`, `target`, `jammer` |
-| `+waveform` | pulse generation, waveform design, mode manager | `mode`, `design`, `WaveformManager` |
+| `+waveform` | pulse generation, waveform design, mode manager | `mode`, `design`, `WaveformManager`, `export` |
 | `+sigproc` | the IQ signal processor | `SignalProcessor`, `rangeDoppler`, `cfar2d`, `cfarAlpha` |
-| `+tracker` | track manager and filters | `TrackManager`, `AngleTracker`, `kfPredict`, `kfUpdate` |
+| `+tracker` | track manager and filters | `TrackManager`, `AngleTracker`, `kfPredict`/`kfUpdate`, `immPredict`/`immUpdate` |
 | `+scheduler` | radar resource manager | `Scheduler` |
 | `+frontend` | front end adapters (record / replay, hardware skeleton) | `Recorder`, `Replay`, `HardwareTemplate` |
-| `+metrics` | scoring against truth, diagnostics | `scoreDwell`, `trackScores`, `coverage`, `pfaTest`, `clutterStats` |
-| `+viz` | figures | `ppi`, `scenario`, `waveforms`, `rangeDoppler`, `clutterDiagnostics` |
+| `+metrics` | scoring against truth, diagnostics, design numbers | `scoreDwell`, `trackScores`, `coverage`, `pfaTest`, `pdTest`, `clutterStats`, `performance` |
+| `+viz` | figures and the live console | `Console`, `ppi`, `scenario`, `timeline`, `waveforms`, `rangeDoppler`, `clutterDiagnostics` |
 | `+util` | small helpers (coordinates, dB, windows, constants) | |
 
 ## Modelling assumptions and limits
