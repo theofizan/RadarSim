@@ -14,8 +14,10 @@ function m = mode(varargin)
 %     num_chips   LFM sub-chirps, for type 'LFM+phase'                 [16]
 %     step_mult   sweep multiples, for type 'stepped LFM'              [[1 2]]
 %     taper       receive taper: 'auto' (Hamming for LFM only), 'hamming' or 'none'  ['auto']
+%     rx_window   receive range gate (s): only this much of each PRI is recorded, e.g.
+%                 2*1600/c for 1.6 km; [] records the whole PRI                     [[]]
     m = struct('type', 'LFM', 'tau', 20e-6, 'B', 5e6, 'PRF', 5e3, 'pulses', 32, ...
-        'phase_code', 'P4', 'num_chips', 16, 'step_mult', [1 2], 'taper', 'auto');
+        'phase_code', 'P4', 'num_chips', 16, 'step_mult', [1 2], 'taper', 'auto', 'rx_window', []);
     if mod(numel(varargin), 2) ~= 0
         error('waveform:mode', 'Arguments must be name, value pairs.');
     end

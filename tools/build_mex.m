@@ -29,6 +29,7 @@ function build_mex(target)
     prm_t.Fields.notch = coder.typeof(false, [1 Inf], [0 1]);
     prm_t.Fields.mti = coder.typeof('none', [1 Inf], [0 1]);
     prm_t.Fields.cfar.Fields.type = coder.typeof('CA', [1 Inf], [0 1]);
+    prm_t.Fields.blind = coder.typeof(0);
 
     % the generated build scripts call each other by relative name; some shells set
     % NoDefaultCurrentDirectoryInExePath, which stops cmd.exe finding them

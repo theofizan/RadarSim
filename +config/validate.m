@@ -2,10 +2,10 @@ function validate(p, scn)
 %VALIDATE Check a resolved parameter set (and optional scenario) for mistakes.
 %   Throws an error naming the offending parameter.
     mustBeOneOf(p.radar.pol, {'HH', 'VV'}, 'radar.pol');
-    mustBeOneOf(p.proc.mti, {'none', '2pulse', '3pulse'}, 'proc.mti');
+    mustBeOneOf(p.proc.mti, {'none', '2pulse', '3pulse', 'mean'}, 'proc.mti');
     mustBeOneOf(p.proc.cfar.type, {'CA', 'GOCA', 'SOCA', 'OS'}, 'proc.cfar.type');
     mustBeOneOf(p.env.sigma0_model, {'NRL', 'GIT'}, 'env.sigma0_model');
-    mustBeOneOf(p.sched.revisit, {'frame', 'adaptive'}, 'sched.revisit');
+    mustBeOneOf(p.sched.revisit, {'frame', 'adaptive', 'none'}, 'sched.revisit');
     mustBeOneOf(p.track.filter, {'cv', 'imm'}, 'track.filter');
     mustBeOneOf(p.sim.display, {'ppi', 'console'}, 'sim.display');
     mustBeOneOf(p.radar.antenna.type, {'gaussian', 'aperture', 'array', 'table'}, 'radar.antenna.type');

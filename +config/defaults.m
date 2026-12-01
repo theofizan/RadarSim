@@ -44,6 +44,14 @@ p.radar.km = 1.6;                 % monopulse slope (difference/sum per beamwidt
 p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceler
 p.radar.aux_gain_dB = -20;        % auxiliary gain relative to the mainlobe peak (one-way)
 
+% transmit / receive isolation
+p.radar.blanking = true;          % receiver off while transmitting (switched antenna); false for
+                                  % full duplex (separate transmit and receive antennas)
+p.radar.leakage_dB = -Inf;        % direct transmit-to-receive leakage relative to Pt (dB), e.g.
+                                  % -50 for nearby patch antennas; -Inf = none
+p.radar.leakage_jitter_deg = 0.5; % pulse-to-pulse phase jitter of the leakage (deg rms)
+p.radar.leakage_del_dB = -10;     % leakage into the difference channel relative to the sum
+
 % receiver impairments, all off by default (scene.receiverImpairments); the processor does
 % not correct them, so they show what an imperfect front end costs
 p.radar.adc_bits = [];            % ADC resolution per I and Q (bits), [] = ideal
@@ -71,7 +79,8 @@ p.waveform.assign.track = 'track';     % mode used by track revisit dwells
 p.waveform.assign.hoj = 'track';       % mode used by home-on-jam dwells
 
 %% Signal processor
-p.proc.mti = 'none';              % 'none', '2pulse' or '3pulse' canceler before the Doppler FFT
+p.proc.mti = 'none';              % 'none', '2pulse' or '3pulse' canceler, or 'mean' (zero-Doppler
+                                  % canceler: removes leakage and stationary clutter) before the FFT
 p.proc.notch_v = 0;               % no detections within +/- this closing velocity (m/s), 0 = off
 p.proc.cfar.type = 'CA';          % 'CA', 'GOCA', 'SOCA' or 'OS'
 p.proc.cfar.pfa = 1e-6;           % design false alarm probability per cell
@@ -96,7 +105,8 @@ p.sched.max_track_az = 60;        % no track dwells beyond this azimuth (deg)
 p.sched.max_track_dwells = Inf;   % track dwells per frame; with more confirmed tracks than this,
                                   % the ones updated longest ago go first
 p.sched.revisit = 'frame';        % 'frame': every confirmed track every frame; 'adaptive': only
-                                  % when its predicted angle uncertainty or age calls for it
+                                  % when its predicted angle uncertainty or age calls for it;
+                                  % 'none': track while scan (search detections update tracks)
 p.sched.revisit_sigma = 0.3;      % adaptive: revisit when predicted angle sigma > this x beamwidth
 p.sched.max_revisit_interval = 1; % adaptive: revisit at least this often (s)
 
@@ -133,10 +143,21 @@ p.env.sea_state = [];             % Douglas sea state 0-6, [] = no sea clutter
 p.env.sigma0_model = 'NRL';       % 'NRL' (0.1-60 deg grazing) or 'GIT' (0.1-10 deg grazing)
 p.env.wind_az = 0;                % azimuth the wind and swell come from (deg)
 p.env.multipath = false;          % four-ray sea surface lobing on targets (uses target altitude)
+p.env.ground.on = false;          % land clutter (scene.ground): constant gamma + discretes
+p.env.ground.gamma_dB = -15;      % constant-gamma reflectivity (dB): -10 urban .. -25 flat open
+p.env.ground.spread_mps = 0.2;    % rms intrinsic clutter motion (m/s), windblown foliage
+p.env.ground.max_range = 2e3;     % ground clutter visible out to (m)
+p.env.ground.discretes = 25;      % strong stationary scatterers (buildings, poles)
+p.env.ground.discrete_rcs_dB = [5 30]; % their RCS range (dBsm)
 
 %% Run control
 p.sim.duration = 15;              % simulated time (s)
 p.sim.seed = 1;                   % random seed ([] leaves the generator alone)
+p.sim.range_walk_tol = 0.01;      % a target whose range changes less than this fraction of a
+                                  % range bin over a dwell is synthesized as one pulse (faster)
+p.sim.score = struct('match_R', 75, 'match_v', 10, 'coverage_R', 300, 'false_track_R', 500);
+                                  % scoring tolerances (m, m/s): detection-to-truth match,
+                                  % coverage radius, false-track RMS error
 p.sim.live_plot = true;           % live PPI display while running (MATLAB desktop only)
 p.sim.live_interval = 0.1;        % simulated seconds between display/video frames (10 Hz)
 p.sim.display = 'ppi';            % live display: 'ppi' (PPI, range-Doppler, beam timeline) or

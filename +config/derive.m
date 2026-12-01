@@ -36,6 +36,14 @@ function hw = derive(p)
     hw.pol = r.pol;
     hw.aux_channel = r.aux_channel;
     hw.aux_gain = util.undb(r.aux_gain_dB);
+    % transmit/receive: blanking while transmitting (switched single antenna), or full duplex
+    % with direct leakage of the transmit pulse into the receivers
+    hw.blanking = r.blanking;
+    hw.Pt = r.Pt;
+    hw.leak = sqrt(r.Pt * util.undb(r.leakage_dB) / (hw.N0 * r.fs)); % amplitude over noise rms
+    hw.leak_phase = 0.7;
+    hw.leak_jitter = r.leakage_jitter_deg * pi/180;
+    hw.leak_del = util.undb(r.leakage_del_dB/2);
     % receiver impairments (scene.receiverImpairments)
     hw.adc_bits = r.adc_bits;
     hw.adc_fs = sqrt(0.5) * 10^(r.adc_headroom_dB/20);  % full scale, per I or Q component

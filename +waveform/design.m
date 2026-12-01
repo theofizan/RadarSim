@@ -28,9 +28,14 @@ function wf = design(m, hw, name)
     wf.duration = wf.M * wf.PRI;
     wf.fs = hw.fs;
     wf.dR = hw.dR;
-    wf.num_samples = round(wf.PRI * hw.fs);
+    wf.R_amb = round(wf.PRI * hw.fs) * hw.dR;  % unambiguous range (m), one PRI
+    win = wf.PRI;
+    if ~isempty(m.rx_window)
+        win = min(m.rx_window, wf.PRI);     % range gate: only the start of each PRI is recorded
+    end
+    wf.num_samples = round(win * hw.fs);
     wf.num_tx = round(m.tau * hw.fs);
-    wf.R_max = wf.num_samples * hw.dR;      % unambiguous range (m)
+    wf.R_max = wf.num_samples * hw.dR;      % instrumented range (m), = R_amb without a range gate
     wf.R_blind = wf.num_tx * hw.dR;         % receiver is off while transmitting
     wf.range_res = hw.c / (2*m.B);
     wf.lambda = hw.lambda;

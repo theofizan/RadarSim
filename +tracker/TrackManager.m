@@ -35,6 +35,7 @@ classdef TrackManager < handle
         km
         imm_q       % process noise of each IMM model
         imm_Pt      % IMM mode transition matrix
+        tws         % track-while-scan: search detections also update confirmed tracks
     end
 
     methods
@@ -43,6 +44,7 @@ classdef TrackManager < handle
             obj.beamwidth = hw.beamwidth;
             obj.km = hw.km;
             obj.imm_q = [p.track.q, p.track.imm_q_high];
+            obj.tws = strcmp(p.sched.revisit, 'none');
             s = p.track.imm_switch;
             obj.imm_Pt = [1-s(1) s(1); s(2) 1-s(2)];
             obj.tracks = tracker.TrackManager.emptyTracks();
@@ -63,16 +65,23 @@ classdef TrackManager < handle
                 skip = false;
                 best = 0;
                 best_d2 = c.gate;
+                best_conf = false;
                 for k = 1:numel(obj.tracks)
                     d2 = tracker.gateDistance(obj.predictTrack(obj.tracks(k), d.t), z, Rm);
-                    if d2 < c.gate
-                        if obj.tracks(k).confirmed
-                            skip = true; % left to the track dwells
-                        elseif ~used(k) && d2 < best_d2
-                            best = k;
-                            best_d2 = d2;
-                        end
+                    if d2 >= c.gate
+                        continue
                     end
+                    conf = obj.tracks(k).confirmed;
+                    if conf && (~obj.tws || used(k))
+                        skip = true; % left to the track dwells (or already updated this scan)
+                    elseif ~used(k) && ((conf && ~best_conf) || (conf == best_conf && d2 < best_d2))
+                        best = k;    % confirmed tracks first, then the nearest
+                        best_d2 = d2;
+                        best_conf = conf;
+                    end
+                end
+                if best_conf
+                    skip = false;
                 end
                 if skip
                     continue
@@ -93,7 +102,7 @@ classdef TrackManager < handle
             end
 
             for k = 1:numel(obj.tracks)
-                if obj.tracks(k).confirmed || used(k)
+                if used(k) || (obj.tracks(k).confirmed && ~obj.tws)
                     continue
                 end
                 [~, az] = util.xy2polar(obj.tracks(k).x(1), obj.tracks(k).x(3));

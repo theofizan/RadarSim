@@ -109,7 +109,7 @@ classdef WaveformManager < handle
             names = obj.modeNames();
             n = numel(names);
             [type, used_by] = deal(cell(n, 1));
-            [tau_us, B_MHz, PRF_kHz, pulses, res_m, Rmax_km, vamb, vres, psl_dB, dwell_ms] = deal(zeros(n, 1));
+            [tau_us, B_MHz, PRF_kHz, pulses, res_m, Rmax_km, Rwin_km, vamb, vres, psl_dB, dwell_ms] = deal(zeros(n, 1));
             for k = 1:n
                 wf = obj.wfs.(names{k});
                 type{k} = wf.type;
@@ -118,7 +118,8 @@ classdef WaveformManager < handle
                 PRF_kHz(k) = wf.PRF/1e3;
                 pulses(k) = wf.M;
                 res_m(k) = wf.range_res;
-                Rmax_km(k) = wf.R_max/1e3;
+                Rmax_km(k) = wf.R_amb/1e3;
+                Rwin_km(k) = wf.R_max/1e3;
                 vamb(k) = wf.v_unamb;
                 vres(k) = wf.v_res;
                 psl_dB(k) = util.db(wf.psl);
@@ -130,9 +131,9 @@ classdef WaveformManager < handle
                     used_by{k} = '-';
                 end
             end
-            T = table(type, tau_us, B_MHz, PRF_kHz, pulses, res_m, Rmax_km, vamb, vres, psl_dB, ...
+            T = table(type, tau_us, B_MHz, PRF_kHz, pulses, res_m, Rmax_km, Rwin_km, vamb, vres, psl_dB, ...
                 dwell_ms, used_by, 'RowNames', names, 'VariableNames', {'Type', 'Pulse_us', 'B_MHz', ...
-                'PRF_kHz', 'Pulses', 'RangeRes_m', 'Rmax_km', 'Vamb_mps', 'Vres_mps', 'PSL_dB', ...
+                'PRF_kHz', 'Pulses', 'RangeRes_m', 'Rmax_km', 'Rwin_km', 'Vamb_mps', 'Vres_mps', 'PSL_dB', ...
                 'Dwell_ms', 'UsedBy'});
         end
     end

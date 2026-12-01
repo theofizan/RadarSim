@@ -25,6 +25,9 @@ function checkMode(m, fs, name)
         error('config:invalid', '%s: duty cycle %.0f%% is too high (pulse %.1f us, PRI %.1f us).', ...
             name, 100*m.tau*max(m.PRF), m.tau*1e6, 1e6/max(m.PRF));
     end
+    if ~isempty(m.rx_window) && (m.rx_window <= m.tau || any(m.rx_window > 1 ./ m.PRF))
+        error('config:invalid', '%s.rx_window must be longer than the pulse and at most one PRI.', name);
+    end
     if round(m.tau * fs) < 2
         error('config:invalid', '%s: pulse is shorter than two samples.', name);
     end

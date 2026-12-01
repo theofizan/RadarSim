@@ -31,6 +31,8 @@ classdef Scene < handle
         targets     % struct array (scene.target)
         jammers     % struct array (scene.jammer), erp resolved
         sea         % sea surface model (scene.sea.setup)
+        ground      % land clutter model and its discretes (scene.ground.setup)
+        walk_tol    % range walk (fraction of a range bin) below which one pulse serves a dwell
     end
 
     methods
@@ -50,6 +52,8 @@ classdef Scene < handle
                 end
             end
             obj.sea = scene.sea.setup(p.env, hw, min_res);
+            obj.ground = scene.ground.setup(p.env, hw, p.sched.search_sector);
+            obj.walk_tol = p.sim.range_walk_tol;
         end
 
         function cube = transmitReceive(obj, dwell, wf, opts)
@@ -84,6 +88,18 @@ classdef Scene < handle
                 if strcmp(hw.ant.type, 'gaussian')
                     dv = sv .* hw.km .* (az - dwell.az) / hw.beamwidth; % linear monopulse wherever injected
                 end
+                alive = t_pulse >= tgt.t_on & t_pulse <= tgt.t_off;
+                if all(alive) && max(R) - min(R) < obj.walk_tol * wf.dR
+                    % range walk over the dwell is negligible: one delayed pulse for the whole
+                    % dwell, with the exact pulse-to-pulse phase (Doppler) and gains
+                    amp = sqrt(hw.snr_const * rcs ./ R.^4) .* sv;
+                    if obj.sea.multipath
+                        amp = amp * scene.sea.pathFactor(obj.sea, hw, mean(R), tgt.alt)^2;
+                    end
+                    [S, D, A] = obj.addEcho(S, D, A, amp .* exp(-1j*4*pi*R/hw.lambda), sv, dv, ...
+                        mean(R), wf, t_fast, abs(sv).^2 > hw.inject_floor);
+                    continue
+                end
                 for m = 1:M
                     if t_pulse(m) < tgt.t_on || t_pulse(m) > tgt.t_off
                         continue
@@ -107,6 +123,39 @@ classdef Scene < handle
                     if hw.aux_channel
                         A(m,:) = A(m,:) + echo * sqrt(hw.aux_gain); %#ok<AGROW> receive on the omni aux
                     end
+                end
+            end
+
+            % stationary discretes (buildings, poles, parked vehicles) and distributed ground clutter
+            g = obj.ground;
+            if g.on && o.clutter
+                % stationary: identical in every pulse, so all of them make one range profile
+                rowS = zeros(1, N);
+                rowD = rowS;
+                [Rd, azd] = util.xy2polar(g.discrete_pos);
+                [sd, dd] = antenna.pattern(hw.ant, azd, dwell.az);
+                for k = find(abs(sd).^2 > hw.inject_floor & Rd < (M-1)*wf.R_amb)
+                    tau = 2*Rd(k)/hw.c;
+                    pk = sqrt(hw.snr_const * g.discrete_rcs(k) / Rd(k)^4) * sd(k) * ...
+                        exp(-1j*4*pi*Rd(k)/hw.lambda) * wf.eval(t_fast - mod(tau, wf.PRI));
+                    rowS = rowS + pk * sd(k);
+                    rowD = rowD + pk * dd(k);
+                end
+                S = S + rowS;
+                D = D + rowD;
+                [cs, cd] = scene.ground.clutter(g, hw, wf, dwell.az);
+                S = S + cs;
+                D = D + cd;
+            end
+
+            % direct transmit-to-receive leakage (full-duplex radios with separate antennas):
+            % a copy of every pulse at zero delay, phase stable apart from a small jitter
+            if hw.leak > 0
+                lk = hw.leak * exp(1j*(hw.leak_phase + hw.leak_jitter*randn(M, 1))) * wf.eval(t_fast);
+                S = S + lk;
+                D = D + hw.leak_del * lk;
+                if hw.aux_channel
+                    A = A + lk;
                 end
             end
 
@@ -145,7 +194,7 @@ classdef Scene < handle
             % receiver imperfections and the ADC, then digital blanking while transmitting
             S = scene.receiverImpairments(S, hw);
             D = scene.receiverImpairments(D, hw, true);
-            blank = t_fast < wf.tau;
+            blank = hw.blanking & t_fast < wf.tau;
             S(:, blank) = 0;
             D(:, blank) = 0;
             if hw.aux_channel
@@ -159,7 +208,7 @@ classdef Scene < handle
             % receiver noise with the transmitter off and the input terminated
             S = scene.receiverImpairments(util.complexNoise(wf.M, wf.num_samples), obj.hw);
             D = scene.receiverImpairments(util.complexNoise(wf.M, wf.num_samples), obj.hw, true);
-            blank = (0:wf.num_samples-1) / obj.hw.fs < wf.tau;
+            blank = obj.hw.blanking & (0:wf.num_samples-1) / obj.hw.fs < wf.tau;
             S(:, blank) = 0;
             D(:, blank) = 0;
             cube = struct('sum', S, 'del', D, 'aux', [], 'dwell', dwell);
@@ -199,6 +248,24 @@ classdef Scene < handle
     end
 
     methods (Access = private)
+        function [S, D, A] = addEcho(obj, S, D, A, w, sv, dv, R, wf, t_fast, use)
+            % one delayed pulse for the whole dwell: S += (w .* sv)' * pulse, per pulse weights w
+            hw = obj.hw;
+            tau = 2*R/hw.c;
+            k_amb = floor(tau / wf.PRI);
+            use = use & (1:wf.M) - k_amb >= 1;  % second time around: nothing before the dwell
+            if ~any(use)
+                return
+            end
+            w(~use) = 0;
+            p = wf.eval(t_fast - (tau - k_amb*wf.PRI));
+            S = S + (w .* sv).' * p;
+            D = D + (w .* dv).' * p;
+            if hw.aux_channel
+                A = A + (w * sqrt(hw.aux_gain)).' * p;
+            end
+        end
+
         function rcs = drawRcs(~, tgt, M)
             % RCS for each pulse of the dwell
             switch tgt.swerling

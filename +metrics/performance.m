@@ -66,8 +66,13 @@ function perf = performance(scn, varargin)
         wf = m.wf;
         fprintf('\nMode ''%s'' (%s, %.0f us, %.1f MHz, PRF %.1f kHz, %d pulses):\n', m.name, wf.type, ...
             wf.tau*1e6, wf.B/1e6, wf.PRF/1e3, wf.M);
-        fprintf('  range resolution %.1f m, blind range %.2f km, unambiguous range %.1f km\n', ...
-            wf.range_res, wf.R_blind/1e3, wf.R_max/1e3);
+        if p.radar.blanking
+            blind = sprintf('blind range %.2f km', wf.R_blind/1e3);
+        else
+            blind = sprintf('no blind range (full duplex, leakage %g dB)', p.radar.leakage_dB);
+        end
+        fprintf('  range resolution %.1f m, %s, unambiguous range %.1f km\n', ...
+            wf.range_res, blind, wf.R_amb/1e3);
         fprintf('  velocity resolution %.2f m/s, unambiguous +/- %.1f m/s, duty %.1f%%, dwell %.1f ms\n', ...
             wf.v_res, wf.v_unamb, 100*wf.duty, wf.duration*1e3);
         fprintf('  processing gain %.1f dB, CFAR %s threshold %.1f dB (Pfa %.0e)\n', m.Gp_dB, ...
@@ -79,15 +84,15 @@ function perf = performance(scn, varargin)
             fprintf('  %6.1f m^2', o.rcs(r));
             for j = 1:numel(o.pd)
                 mark = ' ';
-                if m.R_det(r,j) > wf.R_max
+                if m.R_det(r,j) > wf.R_amb
                     mark = '*';
                 end
                 fprintf('  %21.1f%s', m.R_det(r,j)/1e3, mark);
             end
             fprintf('\n');
         end
-        if any(m.R_det(:) > wf.R_max)
-            fprintf('  * beyond the %.1f km unambiguous range: detected, but at a folded range\n', wf.R_max/1e3);
+        if any(m.R_det(:) > wf.R_amb)
+            fprintf('  * beyond the %.1f km unambiguous range: detected, but at a folded range\n', wf.R_amb/1e3);
         end
     end
     fprintf('\nSearch: %d beams, scan %.0f ms with no tracks; %d-beam segments of %.1f ms\n', ...
@@ -95,7 +100,7 @@ function perf = performance(scn, varargin)
 
     if o.plot
         wf = perf.modes(1).wf;
-        R = linspace(max(wf.R_blind, 1e3), 1.2*wf.R_max, 400);
+        R = linspace(max(wf.R_blind, 1e3), 1.2*wf.R_amb, 400);
         figure('Name', 'Performance');
         cols = lines(numel(o.rcs));
         hold on;
@@ -108,7 +113,7 @@ function perf = performance(scn, varargin)
             yline(perf.modes(1).snr_req_dB(j), '--', sprintf('P_d = %.2f (Swerling 1)', o.pd(j)), ...
                 'HandleVisibility', 'off');
         end
-        xline(wf.R_max/1e3, ':', 'unambiguous range', 'HandleVisibility', 'off', 'LabelVerticalAlignment', 'middle');
+        xline(wf.R_amb/1e3, ':', 'unambiguous range', 'HandleVisibility', 'off', 'LabelVerticalAlignment', 'middle');
         grid on;
         xlabel('Range (km)');
         ylabel('SNR in range-Doppler cell (dB)');

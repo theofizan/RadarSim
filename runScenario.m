@@ -110,7 +110,7 @@ function res = runScenario(scn, varargin)
             strobe_log(end+1,:) = [rec.dwell.t0, rec.dwell.az, rec.noise_rise_dB, rec.strobe_az]; %#ok<AGROW>
             wf = ctrl.wfm.get(rec.dwell.mode);
             tr = world.truth(rec.dwell.t0 + wf.duration/2);
-            [hit, opp, nf] = metrics.scoreDwell(rec.dets, tr, rec.dwell.az, wf, hw);
+            [hit, opp, nf] = metrics.scoreDwell(rec.dets, tr, rec.dwell.az, wf, hw, p.sim.score);
             pd_hit = pd_hit + hit;
             pd_opp = pd_opp + opp;
             n_false = n_false + nf;
@@ -148,10 +148,10 @@ function res = runScenario(scn, varargin)
 
     % ---- scoring
     all_tracks = ctrl.tm.allTracks();
-    [res.scores, err] = metrics.trackScores(all_tracks, world);
+    [res.scores, err] = metrics.trackScores(all_tracks, world, p.sim.score.false_track_R);
     res.pd = pd_hit ./ max(pd_opp, 1);
     res.pd_opp = pd_opp;
-    res.coverage = metrics.coverage(all_tracks, world, t);
+    res.coverage = metrics.coverage(all_tracks, world, t, 2, p.sim.score.coverage_R);
     res.false_dets_per_dwell = n_false / max(n_dw.search, 1);
     res.false_conf_tracks = sum(res.scores.False);
     res.dropped_tentative = sum(~arrayfun(@(t) any(t.hist(:,6)), all_tracks));
@@ -239,7 +239,7 @@ function printResults(res)
     names = res.target_names;
     tracked = unique(res.scores.Target(~res.scores.False));
     fprintf('Targets tracked: %d of %d\n', numel(tracked), numel(names));
-    fprintf('Confirmed false tracks (RMS error > 500 m): %d\n', res.false_conf_tracks);
+    fprintf('Confirmed false tracks (RMS error > %g m): %d\n', res.p.sim.score.false_track_R, res.false_conf_tracks);
     fprintf('Tentative tracks dropped (false alarms or lost): %d\n', res.dropped_tentative);
     fprintf('False search detections per dwell: %.2f\n', res.false_dets_per_dwell);
     fprintf('\n  %-10s %10s %12s\n', 'Target', 'Search Pd', 'Coverage(%)');

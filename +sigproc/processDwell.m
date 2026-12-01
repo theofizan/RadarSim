@@ -4,7 +4,8 @@ function [ri, di, delta, ratio, snr, P, med, strobe] = processDwell(S, D, prm) %
 %     S, D    sum and difference channels, pulses x range samples (after any SLC)
 %     prm     plain struct of numbers and text (no handles), built by SignalProcessor:
 %             H, Nfft, M (matched filter, FFT size, Doppler bins), mti, cfar (type, guard,
-%             ref, os_rank), alpha, step, num_tx, notch (1 x M logical), psl, psl_dop, margin
+%             ref, os_rank), alpha, step, num_tx, blind (range bins blanked while transmitting),
+%             notch (1 x M logical), psl, psl_dop, margin
 %   Outputs, one element per detection (column vectors):
 %     ri, di   range / Doppler bin
 %     delta    parabolic range interpolation offset (bins)
@@ -25,7 +26,7 @@ function [ri, di, delta, ratio, snr, P, med, strobe] = processDwell(S, D, prm) %
     med = median(P(:));
     strobe = real(sum(Xd(:) .* conj(Xs(:))) / sum(P(:)));
 
-    [ri, di, noise] = sigproc.cfar2d(P, prm.cfar, prm.alpha, prm.step, prm.num_tx, prm.notch);
+    [ri, di, noise] = sigproc.cfar2d(P, prm.cfar, prm.alpha, prm.step, prm.blind, prm.notch);
     [ri, di] = sigproc.blankSidelobes(ri, di, P, prm.psl, prm.psl_dop, prm.num_tx, prm.margin);
 
     n = numel(ri);

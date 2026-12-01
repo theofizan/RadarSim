@@ -95,6 +95,9 @@ classdef RadarController < handle
                 [~, ~, R, P] = obj.tm.predict(ids(i), t);
                 sig_bw(i) = sqrt(max(eig(P([1 3],[1 3])))) / max(R, 1) * 180/pi / obj.hw.beamwidth;
             end
+            if strcmp(obj.p.sched.revisit, 'none')
+                ids = []; % track while scan: no dedicated revisits
+            end
             for id = obj.sched.selectRevisits(ids, t - t_last, sig_bw)
                 [~, az] = obj.tm.predict(id, t);
                 if ~obj.sched.canPoint(az)
