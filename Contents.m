@@ -10,7 +10,8 @@
 % Packages (help <name> for each)
 %   config     - Parameters: defaults, overrides, validation, link budget
 %   scenarios  - Scenario definitions and the template for new ones
-%   scene      - Scene generator / RF front end: targets, sea clutter, jammers
+%   scene      - Scene generator / RF front end: targets, clutter, jammers, receiver
+%   antenna    - Antenna pattern models (Gaussian, aperture, array, measured) and calibration
 %   waveform   - Waveform modes, pulse generation, mode manager
 %   sigproc    - IQ signal processor: compression, MTI, Doppler, CFAR, monopulse
 %   tracker    - Track manager, Kalman filter, home-on-jam angle track

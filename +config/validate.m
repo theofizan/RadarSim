@@ -8,6 +8,9 @@ function validate(p, scn)
     mustBeOneOf(p.sched.revisit, {'frame', 'adaptive'}, 'sched.revisit');
     mustBeOneOf(p.track.filter, {'cv', 'imm'}, 'track.filter');
     mustBeOneOf(p.sim.display, {'ppi', 'console'}, 'sim.display');
+    mustBeOneOf(p.radar.antenna.type, {'gaussian', 'aperture', 'array', 'table'}, 'radar.antenna.type');
+    mustBeOneOf(p.radar.antenna.taper, {'uniform', 'hamming', 'hann'}, 'radar.antenna.taper');
+    mustBeOneOf(p.radar.antenna.scan, {'electronic', 'mechanical'}, 'radar.antenna.scan');
     if ~isempty(p.env.sea_state) && ~(isscalar(p.env.sea_state) && any(p.env.sea_state == 0:6))
         error('config:invalid', 'env.sea_state must be an integer 0-6 or [] (no clutter).');
     end

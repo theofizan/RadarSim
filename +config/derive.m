@@ -24,9 +24,14 @@ function hw = derive(p)
         hw.snr_const = util.undb(r.snr_override_dB) * hw.R_ref^4;
     end
     hw.snr_ref_dB = util.db(hw.snr_const / hw.R_ref^4); % 1 m^2 at R_ref
-    hw.beamwidth = r.beamwidth;
+    hw.ant = antenna.model(r, hw.lambda);     % pattern model and its calibration
+    hw.beamwidth = hw.ant.beamwidth;          % 3 dB beamwidth at boresight (deg)
+    hw.km = hw.ant.km;                        % monopulse slope at boresight
     hw.sidelobe = util.undb(r.sidelobe_dB);
-    hw.km = r.km;
+    hw.inject_floor = hw.sidelobe;            % echoes weaker than this (one-way) are skipped
+    if ~strcmp(hw.ant.type, 'gaussian')
+        hw.inject_floor = 1e-6;
+    end
     hw.height = r.height;
     hw.pol = r.pol;
     hw.aux_channel = r.aux_channel;

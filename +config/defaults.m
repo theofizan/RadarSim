@@ -30,7 +30,15 @@ p.radar.height = 20;              % antenna height above the sea (m), ~20 ship m
 p.radar.pol = 'HH';               % polarization, 'HH' or 'VV'
 
 % antenna: Gaussian mainlobe with a flat sidelobe floor, amplitude comparison monopulse in azimuth
-p.radar.beamwidth = 3;            % 3 dB azimuth beamwidth (deg)
+p.radar.antenna.type = 'gaussian'; % 'gaussian', 'aperture', 'array' or 'table' (antenna.model)
+p.radar.antenna.aperture_m = [];  % 'aperture': length (m), [] = sized for radar.beamwidth
+p.radar.antenna.elements = 16;    % 'array': number of elements
+p.radar.antenna.spacing = 0.5;    % 'array': element spacing (wavelengths)
+p.radar.antenna.taper = 'hamming'; % 'aperture'/'array': 'uniform', 'hamming' or 'hann'
+p.radar.antenna.element_exp = 1;  % 'array': element pattern cos^n
+p.radar.antenna.scan = 'electronic'; % 'array': 'electronic' (phase steering) or 'mechanical'
+p.radar.antenna.table_file = '';  % 'table': CSV of az (deg), sum gain (dB), [difference gain (dB)]
+p.radar.beamwidth = 3;            % 3 dB azimuth beamwidth (deg): 'gaussian' (and 'aperture' sizing)
 p.radar.sidelobe_dB = -30;        % one-way sidelobe level (dB below peak)
 p.radar.km = 1.6;                 % monopulse slope (difference/sum per beamwidth)
 p.radar.aux_channel = false;      % auxiliary omni channel for a sidelobe canceler

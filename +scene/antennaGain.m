@@ -1,7 +1,7 @@
 function g = antennaGain(off, hw)
-%ANTENNAGAIN One-way power pattern relative to the peak at azimuth offset off (deg).
-%   Gaussian mainlobe with a flat sidelobe floor. One-way power = two-way voltage.
+%ANTENNAGAIN One-way power gain at azimuth offset off (deg) from the beam, for any antenna.
+%   Kept for convenience; antenna.pattern gives the sum and difference voltages.
 %
 %   Ref: [Sherman11] (docs/references.md)
-    g = max(exp(-4*log(2)*(off/hw.beamwidth).^2), hw.sidelobe);
+    g = abs(antenna.pattern(hw.ant, off, 0)).^2;
 end

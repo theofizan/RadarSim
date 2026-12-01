@@ -80,14 +80,16 @@ classdef Scene < handle
                 rcs = obj.drawRcs(tgt, M);
                 pos = scene.targetState(tgt, t_pulse);
                 [R, az] = util.xy2polar(pos);
+                [sv, dv] = antenna.pattern(hw.ant, az, dwell.az); % one-way sum / difference voltage
+                if strcmp(hw.ant.type, 'gaussian')
+                    dv = sv .* hw.km .* (az - dwell.az) / hw.beamwidth; % linear monopulse wherever injected
+                end
                 for m = 1:M
                     if t_pulse(m) < tgt.t_on || t_pulse(m) > tgt.t_off
                         continue
                     end
-                    off = az(m) - dwell.az;
-                    g = scene.antennaGain(off, hw); % one-way power = two-way voltage
-                    if g <= hw.sidelobe
-                        continue
+                    if abs(sv(m))^2 <= hw.inject_floor
+                        continue % deep in the sidelobes: not worth injecting
                     end
                     % second-time-around: whole PRIs in the round trip, sent by pulse m - k
                     tau = 2*R(m)/hw.c;
@@ -95,15 +97,15 @@ classdef Scene < handle
                     if m - k_amb < 1
                         continue % its pulse went out before this dwell started
                     end
-                    amp = sqrt(hw.snr_const * rcs(m) / R(m)^4) * g;
+                    amp = sqrt(hw.snr_const * rcs(m) / R(m)^4) * sv(m);  % transmit on sum
                     if obj.sea.multipath
                         amp = amp * scene.sea.pathFactor(obj.sea, hw, R(m), tgt.alt)^2; % out and back
                     end
                     echo = amp * exp(-1j*4*pi*R(m)/hw.lambda) * wf.eval(t_fast - (tau - k_amb*wf.PRI));
-                    S(m,:) = S(m,:) + echo;
-                    D(m,:) = D(m,:) + echo * hw.km * off / hw.beamwidth;
+                    S(m,:) = S(m,:) + echo * sv(m);                 % receive on sum
+                    D(m,:) = D(m,:) + echo * dv(m);                 % receive on difference
                     if hw.aux_channel
-                        A(m,:) = A(m,:) + echo * sqrt(hw.aux_gain / g); %#ok<AGROW> transmit main, receive aux
+                        A(m,:) = A(m,:) + echo * sqrt(hw.aux_gain); %#ok<AGROW> receive on the omni aux
                     end
                 end
             end
@@ -125,7 +127,7 @@ classdef Scene < handle
                     continue
                 end
                 [Rj, azj] = util.xy2polar(pj);
-                off = azj - dwell.az;
+                [sj, dj] = antenna.pattern(hw.ant, azj, dwell.az);
                 jnr0 = j.erp * hw.G * hw.lambda^2 / ((4*pi)^2 * Rj^2 * hw.N0); % mainlobe peak
                 % the spot sits at a fixed RF frequency, the radar may have hopped away from it
                 mask = abs(f_rx - (j.fj - dwell.freq_offset)) <= j.Bj/2;
@@ -133,13 +135,8 @@ classdef Scene < handle
                     continue
                 end
                 nj = scene.bandNoise(M, N, mask);
-                S = S + sqrt(jnr0 * scene.antennaGain(off, hw)) * nj;
-                if abs(off) < hw.beamwidth
-                    D = D + sqrt(jnr0 * scene.antennaGain(off, hw)) * nj * hw.km * off / hw.beamwidth;
-                else
-                    % difference sidelobes: same level as the sum sidelobes, fixed phase per direction
-                    D = D + sqrt(jnr0 * scene.antennaGain(off, hw)) * nj * exp(2j*pi*mod(7.31*off, 1));
-                end
+                S = S + sqrt(jnr0) * sj * nj;   % one way: receive patterns only
+                D = D + sqrt(jnr0) * dj * nj;
                 if hw.aux_channel
                     A = A + sqrt(jnr0 * hw.aux_gain) * nj;
                 end

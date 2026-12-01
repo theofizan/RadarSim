@@ -17,7 +17,7 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, drawn with the mouse in `viz.ScenarioEditor`, or written as JSON. `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Hardware path** (`+frontend`): record/replay front ends reproduce a run exactly from IQ alone, `HardwareTemplate` is a skeleton for a real exciter/receiver, and `waveform.export` writes transmit samples for an SDR. [docs/hardware.md](docs/hardware.md) maps every parameter to hardware and lists the calibrations needed.
-- **Tests:** 65 unit, integration, end-to-end and code-quality tests (`runTests`).
+- **Tests:** 70 unit, integration, end-to-end and code-quality tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -72,7 +72,8 @@ RadarController.m    the radar computer: scheduler + waveforms + processor + tra
 setup.m, runTests.m
 +config/             defaults.m (every parameter, documented), build, set, merge, derive, validate
 +scenarios/          one file per scenario, template.m, list, load, fromFile/toFile (JSON)
-+scene/              Scene (front end), target, jammer, +sea/ clutter models
++scene/              Scene (front end), target, jammer, receiver impairments, +sea/ clutter models
++antenna/            pattern models (Gaussian, aperture, array, measured table) and calibration
 +waveform/           mode, design, generate, export, WaveformManager
 +sigproc/            SignalProcessor, processDwell (code-gen core), rangeDoppler, cfar2d, cfarAlpha, ...
 +tracker/            TrackManager, AngleTracker, Kalman and IMM filter functions
@@ -197,6 +198,17 @@ scenarios.toFile('maneuver', 'maneuver.json')   % any scenario to JSON
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |
 | `examples/scenario_summary.m` | runs every scenario and prints one summary table (a quick regression check) |
 | `examples/make_docs_figures.m` | regenerates the figures in this README |
+
+**Antenna modeling.** `radar.antenna.type` selects the pattern model:
+
+- `'gaussian'`: the default, the textbook idealization the validation used.
+- `'aperture'`: a continuous tapered aperture with real sidelobes.
+- `'array'`: an N-element linear array with taper, element pattern, and electronic or mechanical scan. Electronic scan broadens the beam off boresight and adds scan loss, and the array uses phase-comparison monopulse from its two halves.
+- `'table'`: a measured pattern loaded from a CSV file.
+
+The signal processor converts monopulse ratios to angles with a per-scan-angle calibration table, as a real radar would. `viz.AntennaExplorer` shows the sum and difference patterns, the monopulse curve, every search beam's footprint with the crossover loss, and beamwidth, slope and scan loss vs scan angle. Change any setting and it redraws; it also prints the matching `runScenario` overrides.
+
+![Antenna explorer](docs/img/antenna_explorer.png)
 
 **Videos.** `runScenario('ssj', 'sim.video', 'ssj.mp4')` records the run at 10 Hz of simulated time and plays back in real time. Each frame has the PPI with the beam footprints of that frame, the range-Doppler map of the most interesting dwell, the beam timeline and a status header. Every graphics object is created once and only its data is replaced, so recording adds little to a run. On a desktop the window is shown while recording, because capturing a visible window is fastest.
 

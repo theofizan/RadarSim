@@ -92,15 +92,19 @@ classdef SignalProcessor < handle
             if isfield(obj.cal, wf.name)
                 out.noise_rise_dB = util.db(med / obj.cal.(wf.name));
             end
+            % monopulse ratio -> angle with the antenna calibration at this scan angle
+            cal = obj.hw.ant.cal; %#ok<*PROPLC> local copy of the antenna calibration
+            bw = interp1(cal(:,1), cal(:,2), dwell.az, 'linear', 'extrap');
+            km = interp1(cal(:,1), cal(:,3), dwell.az, 'linear', 'extrap');
             % monopulse on the whole map: when jamming dominates, this is the jammer's bearing
-            out.strobe_az = dwell.az + strobe * obj.hw.beamwidth / obj.hw.km;
+            out.strobe_az = dwell.az + strobe * bw / km;
 
             n = numel(ri);
             dets = sigproc.emptyDetections();
             if n > 0
                 c = @(v) num2cell(v(:)');
                 dets = struct('R', c((ri - 1 + delta) * wf.dR), 'vel', c(wf.vel(di)), 'snr', c(snr), ...
-                    'az', c(dwell.az + ratio * obj.hw.beamwidth / obj.hw.km), ...
+                    'az', c(dwell.az + ratio * bw / km), ...
                     't', dwell.t0 + wf.duration/2, 'rbin', c(ri), 'dbin', c(di), ...
                     'beam_az', dwell.az, 'dwell_id', dwell.id);
             end

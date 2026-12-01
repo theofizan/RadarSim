@@ -111,7 +111,7 @@ classdef RunDisplay < handle
 
     methods (Access = private)
         function build(obj)
-            ctrl = obj.ctrl; %#ok<*PROPLC> local alias of the property, for brevity
+            ctrl = obj.ctrl; %#ok<*PROPLC,*PROP> local alias of the property, for brevity
             Rk = obj.R_max / 1e3;
             az = ctrl.sched.search_az;
             bw = ctrl.hw.beamwidth;
@@ -202,7 +202,8 @@ classdef RunDisplay < handle
             Rk = obj.R_max / 1e3;
             for i = 1:nd
                 d = frame.dwells(i).dwell;
-                a = linspace(d.az - hw.beamwidth/2, d.az + hw.beamwidth/2, 11);
+                bw = interp1(hw.ant.cal(:,1), hw.ant.cal(:,2), d.az, 'linear', 'extrap'); % broadens with scan
+                a = linspace(d.az - bw/2, d.az + bw/2, 11);
                 F(i,:) = size(V, 1) + (1:12);
                 V = [V; 0 0; Rk*sind(a(:)) Rk*cosd(a(:))]; %#ok<AGROW>
                 C(i,:) = cols(strcmp(d.type, {'search', 'track', 'hoj'}), :);
