@@ -8,6 +8,7 @@ function fig = clutterDiagnostics(dg)
     plot(dg.R/1e3, util.db(dg.cnr_emp), '.', 'MarkerSize', 4);
     grid on;
     xlim([dg.R_min dg.R(end)]/1e3);
+    ylim([-40, max(10, 10*ceil(max(util.db(dg.cnr_ana(dg.R > dg.R_min)))/10))]);
     xlabel('Range (km)');
     ylabel('CNR (dB)');
     title(sprintf('Clutter-to-Noise per Pulse after Compression, SS %d %s', dg.ss, dg.pol));
@@ -30,9 +31,10 @@ function fig = clutterDiagnostics(dg)
     axis xy;
     colorbar;
     clim([0 60]);
+    ylim([dg.R_min dg.R(end)]/1e3);
     xlabel('Closing Velocity (m/s)');
     ylabel('Range (km)');
-    title(sprintf('Range-Doppler Map at %.0f deg (dB above noise)', dg.rd_az));
+    title(sprintf('Range-Doppler Map at %.0f deg, before MTI (dB above noise)', dg.rd_az));
 
     subplot(2, 2, 4);
     yyaxis left;

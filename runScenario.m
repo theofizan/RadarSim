@@ -19,7 +19,9 @@ function res = runScenario(scn, varargin)
 %     search_dwells, track_dwells, hoj_dwells, sim_time, runtime
 %     strobes, last_scan, jam_rise_mean/max, strobe_err, R_bt, hoj_log/rms/held
 %     pfa, diag           CFAR Pfa test and clutter statistics (when enabled)
-%     tracks, det_log, p, scn, hw, modes
+%     tracks, det_log     all tracks; merged search detections [t x y]
+%     dwell_log           table, one row per dwell: t0, az, type, track_id, duration, detections
+%     p, scn, hw, modes   the resolved parameters, scenario, hardware and waveform table
 
     tic;
     [p, scn] = config.build(scn, varargin{:});
@@ -72,6 +74,9 @@ function res = runScenario(scn, varargin)
     n_false = 0;
     n_dw = struct('search', 0, 'track', 0, 'hoj', 0);
     det_log = zeros(0, 3);
+    dw_log = zeros(0, 5);   % t0, az, type (1 search, 2 track, 3 hoj), track id, duration
+    dw_ndet = zeros(0, 1);
+    type_code = struct('search', 1, 'track', 2, 'hoj', 3);
     hoj_log = zeros(0, 2 + numel(world.jammers)); % [t, angle track az, true jammer az...]
     example = [];
     R_max = ctrl.wfm.forDwell('search').R_max;
@@ -83,10 +88,14 @@ function res = runScenario(scn, varargin)
 
     t = 0;
     t_plot = -Inf;
+    hoj_az = NaN;
     while t < p.sim.duration
         [frame, t] = ctrl.runFrame(world, t);
         for rec = frame.dwells
             n_dw.(rec.dwell.type) = n_dw.(rec.dwell.type) + 1;
+            dw_log(end+1,:) = [rec.dwell.t0, rec.dwell.az, type_code.(rec.dwell.type), ...
+                rec.dwell.track_id, rec.dwell.duration]; %#ok<AGROW>
+            dw_ndet(end+1,1) = numel(rec.dets); %#ok<AGROW>
             if ~strcmp(rec.dwell.type, 'search')
                 continue
             end
@@ -103,6 +112,7 @@ function res = runScenario(scn, varargin)
         for d = frame.search_dets
             det_log(end+1,:) = [d.t, d.R*sind(d.az), d.R*cosd(d.az)]; %#ok<AGROW>
         end
+        hoj_az = frame.hoj_az;
         if isfinite(frame.hoj_az)
             jaz = arrayfun(@(k) world.jammerAz(k, t), 1:numel(world.jammers));
             hoj_log(end+1,:) = [t, frame.hoj_az, jaz]; %#ok<AGROW>
@@ -130,6 +140,9 @@ function res = runScenario(scn, varargin)
     res.sim_time = t;
     res.tracks = all_tracks;
     res.det_log = det_log;
+    names = ["search"; "track"; "hoj"];
+    res.dwell_log = table(dw_log(:,1), dw_log(:,2), names(dw_log(:,3)), dw_log(:,4), dw_log(:,5), dw_ndet, ...
+        'VariableNames', {'t0', 'az', 'type', 'track_id', 'duration', 'detections'});
     res.strobes = ctrl.strobes;
     res.last_scan = sortrows(ctrl.lastScan(), 2);
     res.last_scan = res.last_scan(:, 2:3);
@@ -179,7 +192,7 @@ function res = runScenario(scn, varargin)
             f = figure('Name', ['PPI: ' scn.name], 'Position', [100 100 800 700]);
         end
         viz.ppi(gca(f), world, ctrl.tm.displayTracks(), det_log, t, ctrl.sched.search_az, R_max, ...
-            ctrl.lastScan(), NaN);
+            ctrl.lastScan(), hoj_az);
         if ~isempty(example)
             wf = ctrl.wfm.get(example.dwell.mode);
             viz.rangeDoppler(example, wf, ctrl.proc.cal.(wf.name));

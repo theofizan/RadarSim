@@ -18,7 +18,10 @@ save_fig(viz.waveforms(), 'waveforms');
 runs = {'baseline', 'sea_clutter', 'ssj', 'maneuver'};
 for k = 1:numel(runs)
     close all;
-    runScenario(runs{k}, quiet{:});
+    res = runScenario(runs{k}, quiet{:});
+    if strcmp(runs{k}, 'ssj')
+        viz.timeline(res, [0 6]);
+    end
     figs = findobj('Type', 'figure');
     for f = figs'
         nm = f.Name;
@@ -28,6 +31,8 @@ for k = 1:numel(runs)
             save_fig(f, 'range_doppler');
         elseif strcmp(nm, 'Sea Clutter')
             save_fig(f, 'sea_clutter_diag');
+        elseif strcmp(nm, 'Timeline')
+            save_fig(f, 'timeline_ssj');
         elseif strcmp(nm, 'Track Errors') && strcmp(runs{k}, 'maneuver')
             save_fig(f, 'track_errors_maneuver');
         end

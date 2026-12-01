@@ -1,0 +1,9 @@
+% VIZ Figures.
+%   ppi                - Plan position display
+%   scenario           - Scenario geometry preview
+%   timeline           - Beam pointing and radar time use over time
+%   rangeDoppler       - Range-Doppler map of a dwell
+%   waveforms          - Pulse comparison
+%   trackErrors        - Track position error vs time
+%   clutterDiagnostics - Clutter statistics vs model
+%   jamStrobes         - Noise floor rise per beam

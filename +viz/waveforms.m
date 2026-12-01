@@ -30,7 +30,8 @@ function fig = waveforms(modes, hw)
             case 'LFM+phase'
                 name = sprintf('LFM + Stepped Phase (%d chips)', m.num_chips);
             case 'stepped LFM'
-                name = sprintf('Stepped LFM (x%s)', mat2str(m.step_mult));
+                name = ['Stepped LFM (' strjoin(arrayfun(@(k) sprintf('0\\rightarrow%gf', k), m.step_mult, ...
+                    'UniformOutput', false), ', ') ')'];
             otherwise
                 name = m.type;
         end
@@ -72,7 +73,11 @@ function fig = waveforms(modes, hw)
         grid on;
         xlabel('Range Offset (m)');
         ylabel('Matched Filter Output (dB)');
-        title(sprintf('Matched Filter (%s taper), PSL %.1f dB', wf.taper, util.db(wf.psl)));
+        if strcmp(wf.taper, 'hamming')
+            title(sprintf('Matched Filter (Hamming taper), PSL %.1f dB', util.db(wf.psl)));
+        else
+            title(sprintf('Matched Filter, PSL %.1f dB', util.db(wf.psl)));
+        end
         xlim([-1000 1000]);
         ylim([-50 0]);
     end

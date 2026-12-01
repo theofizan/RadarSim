@@ -7,8 +7,8 @@ function dg = clutterStats(ctrl, world, diag_az, n_dwells)
 %     z_pdf_cell / z_pdf  amplitude histograms (unit mean power) of the scatterers and after
 %                         compression, against Rayleigh and K (model shape and moment fit,
 %                         <z^4>/<z^2>^2 = 2 (1 + 1/nu)), over a 2 km window past the blind zone
-%   plus a full range-Doppler map (targets, clutter, noise) at diag_az, in dB over the
-%   calibrated noise floor, and a sigma0 / K shape / CNR table vs range.
+%   plus a full range-Doppler map (targets, clutter, noise) at diag_az before any MTI, in dB
+%   over the receiver noise floor, and a sigma0 / K shape / CNR table vs range.
     if nargin < 4
         n_dwells = 40;
     end
@@ -53,11 +53,12 @@ function dg = clutterStats(ctrl, world, diag_az, n_dwells)
     dg.pdf_k_fit = scene.sea.kPdf(dg.z, dg.nu_fit);
     dg.n_samples = numel(zs);
 
-    % range-Doppler map with targets and clutter
+    % range-Doppler map with targets and clutter, before MTI, over the noise-only floor
     dw = struct('id', 0, 'type', 'search', 'az', diag_az, 't0', 1, 'mode', wf.name, ...
         'freq_offset', 0, 'track_id', NaN, 'duration', wf.duration);
-    out = ctrl.proc.process(world.transmitReceive(dw, wf), wf);
-    dg.rd = util.db(out.P / ctrl.proc.cal.(wf.name));
+    P = abs(sigproc.rangeDoppler(world.transmitReceive(dw, wf).sum, wf, 'none')).^2;
+    P0 = abs(sigproc.rangeDoppler(world.noiseOnly(dw, wf).sum, wf, 'none')).^2;
+    dg.rd = util.db(P / median(P0(:)));
     dg.rd_vel = wf.vel;
     dg.rd_az = diag_az;
     dg.prof = scene.sea.profileTable(sea, hw, wf, 2e3:1e3:wf.R_max);

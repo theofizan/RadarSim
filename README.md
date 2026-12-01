@@ -14,10 +14,10 @@ The code mirrors how a real radar is built. A **scene generator** produces the I
 - **Track manager** (`+tracker`) uses a constant-velocity Kalman filter (Joseph form) with chi-square gating and nearest-neighbour association. Tracks go from tentative to confirmed to deleted. A separate angle-only track handles home-on-jam.
 - **Scheduler** (`+scheduler`) runs the search raster, interleaves track revisits, and adds home-on-jam dwells.
 - **Configuration** (`+config`) keeps every parameter in one documented file. Scenarios override parts of it, and any run can override any parameter by dotted path, e.g. `'proc.cfar.type', 'OS'`. Typos are caught and the closest valid name is suggested.
-- **Scenarios** (`+scenarios`) come as nine ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
+- **Scenarios** (`+scenarios`) come as eight ready-made test cases plus an annotated template. Geometry is given in range/azimuth, x/y, waypoints or paths, and `viz.scenario` previews it without running anything.
 - **Scoring** (`+metrics`) measures search Pd, track coverage, track accuracy, false tracks, empirical CFAR Pfa, clutter statistics against the model, burn-through range and home-on-jam accuracy.
 - **Record/replay front end** (`+frontend`) records every IQ cube and replays it into a new radar, which reproduces the run exactly.
-- **Tests:** 45 unit, integration and end-to-end tests (`runTests`).
+- **Tests:** 46 unit, integration and end-to-end tests (`runTests`).
 
 Every model and algorithm cites its source in its help text. The full list is in [docs/references.md](docs/references.md).
 
@@ -141,7 +141,7 @@ Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_ca
 | `baseline` | five air targets 9–25 km in receiver noise; the reference case |
 | `sea_clutter` | sea state 3 from a 20 m mast, plus a slow boat near the clutter ridge; range-only OS-CFAR and a 3-pulse MTI hold the false alarm rate at the noise-only level |
 | `crossing` | two aircraft crossing within ~300 m, plus an overtaking pair on one bearing (association) |
-| `maneuver` | a fighter breaking 90° (waypoints) and a helicopter flying a box (path) |
+| `maneuver` | a fighter in a 6 g turn and a helicopter flying a box (paths), a target that doubles its speed (waypoints); shows the filter's process-noise trade-off |
 | `ssj` | 40 dB self-screening jammer on T2, with home-on-jam |
 | `soj` | 60 dB stand-off jammer at 45 km, with sidelobe canceller and home-on-jam |
 | `popup` | Swerling 1 sea skimmer and pop-up appearing mid-run, faster than the unambiguous velocity (aliased Doppler, MTI blind speeds) |
@@ -159,7 +159,10 @@ Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_ca
 | `examples/sea_state_sweep.m` | sea states 0–6: Pd, coverage, false alarms, clutter statistics |
 | `examples/jamming_sweep.m` | SSJ/SOJ vs J/N and the ECCM options |
 | `examples/record_and_replay.m` | record IQ, replay it into a new radar, identical tracks |
+| `examples/scenario_summary.m` | runs every scenario and prints one summary table (a quick regression check) |
 | `examples/make_docs_figures.m` | regenerates the figures in this README |
+
+Other tools: `config.describe()` lists every parameter path and its default, and `config.describe(p, 'cfar')` filters the list. `viz.timeline(res)` plots where the beam pointed over time and how radar time was split between search, track and home-on-jam dwells.
 
 ## Gallery
 
@@ -171,6 +174,58 @@ Then run `viz.scenario('my_case')` to check the geometry and `runScenario('my_ca
 | `ssj`: jam strobe and home-on-jam bearing | simulated clutter vs the model |
 | ![Waveforms](docs/img/waveforms.png) | ![Maneuver track errors](docs/img/track_errors_maneuver.png) |
 | `viz.waveforms()` | constant-velocity filter lag through the turns |
+| ![Timeline](docs/img/timeline_ssj.png) | ![Range-Doppler](docs/img/range_doppler.png) |
+| `viz.timeline(res)`: search raster, track revisits, home-on-jam | range-Doppler map of the strongest search dwell |
+
+![CFAR Pfa vs sea state](docs/img/sweep_pfa_vs_sea_state.png)
+`examples/sea_state_sweep.m`: measured Pfa of each CFAR type with the 2-D window. In spiky K clutter every type exceeds its 1e-6 design, and the ordered-statistic CFAR is worst on the clutter ridge with this window.
+
+![ECCM coverage](docs/img/sweep_eccm_coverage.png)
+`examples/jamming_sweep.m`: track coverage with each ECCM option against self-screening and stand-off jammers.
+
+## Results
+
+`examples/scenario_summary.m` runs every scenario. "Held" counts targets with at least 90% track coverage.
+
+| Scenario | Held | Min coverage | False tracks | False det/dwell | Notes |
+|---|---|---|---|---|---|
+| `baseline` | 5 / 5 | 100% | 0 | 0.08 | |
+| `crossing` | 4 / 4 | 100% | 0 | 0.09 | no track swaps at the crossing or the overtake |
+| `formation` | 2 / 4 | 80% | 0 | 0.08 | in-trail pair resolved; abreast pair (1° apart) gets one centroid track, as expected |
+| `maneuver` | 3 / 3 | 100% | 0 | 0.08 | with `track.q = 3` the turns break the tracks |
+| `popup` | 3 / 3 | 100% | 0 | 0.03 | confirmed within ~0.5 s of appearing |
+| `sea_clutter` | 6 / 6 | 100% | 1 | 0.08 | sea state 3, boat included |
+| `soj` | 5 / 5 | 100% | 0 | 0.08 | sidelobe canceller removes the 60 dB SOJ |
+| `ssj` | 4 / 5 | 0% (T2) | 0 | 0.08 | T2 hidden (burn-through 3.5 km); home-on-jam holds its bearing to 0.36° RMS |
+
+The design Pfa of 1e-6 over 80 000 range-Doppler cells corresponds to 0.08 false detections per dwell, which is what the noise-limited cases measure. Run times are 1.5–4× real time on a laptop.
+
+## Validation
+
+- **Against the original simulator.** `examples/jamming_sweep.m` was run on the modular code and on the monolith in `legacy/`. They agree on noise floor rise, burn-through range, which targets are lost, and home-on-jam accuracy. The remaining differences come from the reordered random draws, for example the partial loss of T3 under the 60 dB SOJ.
+
+  | Case | Burn-through, modular / legacy | Coverage T1–T5 (%), modular | legacy |
+  |---|---|---|---|
+  | SSJ 20 dB on T2 | 34.7 / 35.0 km | 100 100 100 100 100 | 100 100 100 100 100 |
+  | SSJ 40 dB on T2 | 3.5 / 3.5 km | 100 0 100 100 100 | 100 0 100 100 100 |
+  | SSJ 50 dB on T2 | 1.1 / 1.1 km | 100 0 100 100 0 | 100 0 100 100 0 |
+  | SOJ 60 dB | – | 100 100 79 100 0 | 100 100 100 100 0 |
+  | SOJ 60 dB + sidelobe canceller | – | 100 100 100 100 100 | 100 100 100 100 100 |
+  | SSJ 40 dB + agility ×8 | 3.5 / 3.5 km | 100 100 100 100 100 | 100 100 100 100 100 |
+
+  `examples/sea_state_sweep.m` uses the original processing (2-D CA-CFAR window, no MTI). It reproduces the original's clutter-limited false alarm rates and its measured CFAR Pfa:
+
+  | Sea state | False det/dwell, modular / legacy | Pfa CA | Pfa OS | Pfa OS, clutter ridge |
+  |---|---|---|---|---|
+  | none | 0.09 / 0.09 | 1.49e-6 / 1.49e-6 | 1.14e-6 / 1.14e-6 | – |
+  | 1 | 5.60 / 5.83 | 4.71e-4 / 4.66e-4 | 1.39e-3 / 1.38e-3 | 6.67e-2 / 6.63e-2 |
+  | 3 | 11.46 / 11.07 | 1.09e-3 / 1.10e-3 | 3.47e-3 / 3.45e-3 | 8.56e-2 / 8.53e-2 |
+  | 6 | 14.39 / 14.68 | 1.65e-3 / 1.67e-3 | 6.16e-3 / 6.18e-3 | 1.06e-1 / 1.07e-1 |
+
+  The `sea_clutter` scenario's own processing (range-only OS-CFAR + 3-pulse MTI) brings sea state 3 down to 0.06 false detections per dwell, the same as receiver noise alone, with every target still held.
+
+- **Against theory.** The tests check the following: the measured CFAR Pfa matches the design on independent cells; echo SNR and jammer J/N match the link budget; simulated clutter power after pulse compression matches the analytic CNR (one and eight range folds); Barker and tapered-LFM sidelobes come out at their textbook levels; and the Kalman gate statistic follows a chi-square distribution with 2 degrees of freedom.
+- **Radar side never sees truth.** `examples/record_and_replay.m` and `test_frontend` record the IQ from a run and replay it into a new radar with a different global random seed. The resulting tracks are identical.
 
 ## Limitations
 
